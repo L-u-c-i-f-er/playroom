@@ -690,8 +690,10 @@ const SC = (() => {
     const top = over ? '<b class="sc-say">Game over</b>' : s.stage === 'pick' ? `<b class="sc-say">${mineTurn ? 'Pick a word to draw' : `${esc(a.name)} is choosing a word…`}</b>`
       : `<div class="sc-word ${show ? 'open' : ''}" aria-label="${show ? esc(s.word) : `${letters} letters`}">${word}</div><small><i class="sc-lvl l${s.level}">${LEVELS[s.level]}</i> ${mineTurn ? 'Draw this!' : got ? 'You got it!' : `${letters} letters${s.word.includes(' ') ? ` in ${s.word.split(' ').length} words` : ''}`}</small>`;
     const ranked = [...s.players].sort((x, y) => (s.totals[y.id] || 0) - (s.totals[x.id] || 0));
-    const players = ranked.map((p, i) => `<div class="sc-p ${p === a && !over ? 'draws' : ''} ${s.guessed?.[p.id] != null ? 'got' : ''} ${s.gone?.[p.id] ? 'gone' : ''}" data-pid="${esc(p.id)}">
-        <span class="sc-rank">#${i + 1}</span>${avatar(s, p)}<div><b>${esc(p.name)}${p.id === me ? ' (you)' : ''}</b><small>${s.totals[p.id] || 0} pts</small></div>
+    // The list stays in seat order (it doesn't jump around as points change); the badge shows each player's place.
+    const place = p => 1 + s.players.filter(x => (s.totals[x.id] || 0) > (s.totals[p.id] || 0)).length;
+    const players = s.players.map(p => `<div class="sc-p ${p === a && !over ? 'draws' : ''} ${s.guessed?.[p.id] != null ? 'got' : ''} ${s.gone?.[p.id] ? 'gone' : ''}" data-pid="${esc(p.id)}">
+        <span class="sc-rank">#${place(p)}</span>${avatar(s, p)}<div><b>${esc(p.name)}${p.id === me ? ' (you)' : ''}</b><small>${s.totals[p.id] || 0} pts</small></div>
         ${p === a && !over ? `<span class="sc-tag pen">${PENCIL}</span>` : s.guessed?.[p.id] != null ? '<span class="sc-tag ok">✓</span>' : ''}
         ${mode === 'host' && p.id !== me && !over && !s.gone?.[p.id] && !s.vote ? `<button class="sc-kick ${kickArm === p.id ? 'armed' : ''}" data-do="sckick" data-id="${esc(p.id)}" aria-label="Vote to kick ${esc(p.name)}">${kickArm === p.id ? 'Kick?' : '✕'}</button>` : ''}
         ${s.gone?.[p.id] ? '<span class="sc-tag out">Out</span>' : ''}</div>`).join('');

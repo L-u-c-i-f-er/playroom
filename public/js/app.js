@@ -623,6 +623,13 @@ chatEl.querySelector('.chat-form').addEventListener('submit', e => {
 });
 chatEl.querySelector('.chat-in').addEventListener('input', tagSuggest);
 chatEl.addEventListener('keydown', e => { if (e.key === 'Escape' && chat.open){ chat.open = false; drawChat(); } });
+// A tap outside the open chat closes it, and does nothing else (so a stray tap can't play a card or leave the table).
+let chatEat = 0;
+addEventListener('pointerdown', e => {
+  if (!chat.open || chatEl.hidden || e.target.closest?.('.chat')) return;
+  chat.open = false; drawChat(); chatEat = Date.now();
+}, true);
+addEventListener('click', e => { if (Date.now() - chatEat < 700){ chatEat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 
 function vGame(s){
   if (s.phase === 'lobby') return vLobby(s);

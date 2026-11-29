@@ -2037,19 +2037,41 @@ button,[data-do],input,select,textarea,a{touch-action:manipulation}
 .sc-galbig{display:block;width:100%;border-radius:12px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4);margin:6px 0 4px}
 @media (max-width:700px){ .sc-rate > span:first-child{display:none} .sc-reacts{margin-left:0} .sc-reacts button{min-width:32px;height:32px;font-size:16px} .sc-gal{grid-template-columns:repeat(2,1fr)} }
 
-/* Voice chat: the mic button above the chat button, and a dot for each player in voice (it glows while they talk) */
-.vc{position:absolute;right:0;bottom:calc(100% + 10px);display:grid;justify-items:end;gap:8px}
-.vc-btns{display:flex;gap:6px;flex-direction:row-reverse}
-.vc-btn{position:relative;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,14,24,.82);color:#fff;font-size:21px;box-shadow:0 8px 22px rgba(0,0,0,.45);backdrop-filter:blur(6px);cursor:pointer}
-.vc-btn.live{background:#1e9a58;border-color:#7fe0a6}
-.vc-btn.off{background:#5a2323;border-color:#ff8a80}
-.vc-btn.end{width:36px;height:36px;align-self:center;font:700 15px var(--body);background:#c62828;border-color:#ff8a80}
-.vc-who{display:flex;flex-wrap:wrap;flex-direction:row-reverse;gap:5px;max-width:170px}
-.vc-chip{position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--pc);color:#fff;font:800 13px var(--body);text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 0 0 2px rgba(0,0,0,.5);transition:box-shadow .15s}
-.vc-chip.talk{box-shadow:0 0 0 3px #6fff9e,0 0 14px 3px rgba(111,255,158,.75)}
-.vc-chip.wait{opacity:.45}
-.vc-chip i{position:absolute;right:-6px;bottom:-6px;font-size:12px;font-style:normal}
-@media (max-width:700px){ .vc-btn{width:42px;height:42px;font-size:18px} .vc-btn.end{width:32px;height:32px} .vc-chip{width:26px;height:26px;font-size:12px} }
+/* Voice chat: a mic button above the chat button. Once in, a glass dock with each talker's avatar (a ring
+   pulses while they talk, a dashed ring spins while connecting), then mute and leave. */
+.vc{position:absolute;right:0;bottom:calc(100% + 10px);display:grid;justify-items:center;gap:8px}
+.vc.in{right:0;width:48px;padding:8px 0;border-radius:30px;background:rgba(10,14,24,.8);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 30px rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:vcin .25s cubic-bezier(.2,.9,.25,1)}
+.vc-who{display:grid;gap:9px;justify-items:center}
+.vc-who:empty{display:none}
+.vc-btns{display:grid;gap:7px;justify-items:center}
+.vc-btn{position:relative;display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,14,24,.82);color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer;transition:transform .12s,background .2s,color .2s}
+.vc-btn svg{width:22px;height:22px}
+.vc-btn:active{transform:scale(.9)}
+.vc-btn.invite{border-color:#6fdc8c;color:#9ff0b4;animation:vcinvite 2.4s ease-in-out infinite}
+.vc-n{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#2e9e4f;color:#fff;font:800 12px/20px var(--body);box-shadow:0 0 0 2px #0a0e18}
+.vc.in .vc-btn{width:36px;height:36px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.vc.in .vc-btn svg{width:17px;height:17px}
+.vc-btn.live{background:linear-gradient(180deg,#34c06c,#1e8a4c);border-color:#7fe0a6}
+.vc-btn.off{background:rgba(255,255,255,.08);border-color:rgba(255,138,128,.55);color:#ff8a80}
+.vc-btn.end{background:linear-gradient(180deg,#ea4c42,#b8261d);border-color:#ff8a80}
+.vc-chip{position:relative;width:34px;height:34px;border-radius:50%}
+.vc-av{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--pc,#5a7);color:#fff;font:800 14px var(--body);text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 0 0 2px rgba(10,14,24,.9)}
+.vc-chip::before{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid #5dff95;opacity:0;transform:scale(.85);transition:opacity .15s,transform .15s}
+.vc-chip.talk::before{opacity:1;transform:none;animation:vctalk .9s ease-out infinite}
+.vc-chip.wait .vc-av{opacity:.5}
+.vc-chip.wait::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px dashed rgba(255,255,255,.6);animation:vcspin 2.4s linear infinite}
+.vc-m{position:absolute;right:-5px;bottom:-5px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#c62828;color:#fff;box-shadow:0 0 0 2px rgba(10,14,24,.9)}
+.vc-m svg{width:11px;height:11px}
+.vc-more .vc-av{background:rgba(255,255,255,.16);font-size:12px}
+@keyframes vcin{from{opacity:0;transform:translateY(8px) scale(.96)}}
+@keyframes vctalk{0%{box-shadow:0 0 0 0 rgba(93,255,149,.6)}100%{box-shadow:0 0 0 9px rgba(93,255,149,0)}}
+@keyframes vcspin{to{transform:rotate(360deg)}}
+@keyframes vcinvite{0%,100%{box-shadow:0 8px 22px rgba(0,0,0,.45),0 0 0 0 rgba(111,220,140,.55)}50%{box-shadow:0 8px 22px rgba(0,0,0,.45),0 0 0 9px rgba(111,220,140,0)}}
+@media (prefers-reduced-motion:reduce){ .vc.in,.vc-chip.talk::before,.vc-chip.wait::after,.vc-btn.invite{animation:none} }
+.vc-sum{display:none}
+@media (max-width:700px){ .vc{bottom:calc(100% + 8px)} .vc-btn{width:42px;height:42px} .vc-btn svg{width:19px;height:19px} .vc.in{width:42px;padding:6px 0;gap:6px} .vc-btns{gap:5px}
+  .vc.in .vc-btn{width:30px;height:30px} .vc.in .vc-btn svg{width:15px;height:15px} .vc-chip{width:28px;height:28px} .vc-av{font-size:12px}
+  .vc-who .vc-chip:not(.vc-sum){display:none} .vc-sum{display:block} }
 
 /* Chat: tagging a player with @ */
 .chat-tags{display:flex;gap:6px;overflow-x:auto;padding:6px 10px 0;scrollbar-width:none}
@@ -2063,3 +2085,10 @@ button,[data-do],input,select,textarea,a{touch-action:manipulation}
 .chat-log li.tagme{background:rgba(228,188,108,.22);box-shadow:inset 3px 0 0 #e4bc6c}
 .chat-pop.tagme{box-shadow:0 0 0 3px #e4bc6c,0 10px 26px rgba(0,0,0,.4)}
 .chat-n.tag{background:#e4bc6c;color:#2a1d05}
+/* Scribble on phones: the chat button sits right under the Guess row, so the voice dock lies beside it in a row instead of above it */
+@media (max-width:960px){
+  [data-game="scribble"] .vc{bottom:0;right:calc(100% + 8px);display:flex;align-items:center;gap:6px}
+  [data-game="scribble"] .vc.in{width:auto;height:44px;padding:0 7px}
+  [data-game="scribble"] .vc-who,[data-game="scribble"] .vc-btns{display:flex;align-items:center;gap:6px}
+  [data-game="scribble"] .vc-who:empty{display:none}
+}
