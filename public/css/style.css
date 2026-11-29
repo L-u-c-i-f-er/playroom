@@ -2036,3 +2036,30 @@ button,[data-do],input,select,textarea,a{touch-action:manipulation}
 .sc-galitem b{font:700 14px var(--body)}.sc-galitem small{color:var(--muted);font-size:12px}
 .sc-galbig{display:block;width:100%;border-radius:12px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4);margin:6px 0 4px}
 @media (max-width:700px){ .sc-rate > span:first-child{display:none} .sc-reacts{margin-left:0} .sc-reacts button{min-width:32px;height:32px;font-size:16px} .sc-gal{grid-template-columns:repeat(2,1fr)} }
+
+/* Voice chat: the mic button above the chat button, and a dot for each player in voice (it glows while they talk) */
+.vc{position:absolute;right:0;bottom:calc(100% + 10px);display:grid;justify-items:end;gap:8px}
+.vc-btns{display:flex;gap:6px;flex-direction:row-reverse}
+.vc-btn{position:relative;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,14,24,.82);color:#fff;font-size:21px;box-shadow:0 8px 22px rgba(0,0,0,.45);backdrop-filter:blur(6px);cursor:pointer}
+.vc-btn.live{background:#1e9a58;border-color:#7fe0a6}
+.vc-btn.off{background:#5a2323;border-color:#ff8a80}
+.vc-btn.end{width:36px;height:36px;align-self:center;font:700 15px var(--body);background:#c62828;border-color:#ff8a80}
+.vc-who{display:flex;flex-wrap:wrap;flex-direction:row-reverse;gap:5px;max-width:170px}
+.vc-chip{position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--pc);color:#fff;font:800 13px var(--body);text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 0 0 2px rgba(0,0,0,.5);transition:box-shadow .15s}
+.vc-chip.talk{box-shadow:0 0 0 3px #6fff9e,0 0 14px 3px rgba(111,255,158,.75)}
+.vc-chip.wait{opacity:.45}
+.vc-chip i{position:absolute;right:-6px;bottom:-6px;font-size:12px;font-style:normal}
+@media (max-width:700px){ .vc-btn{width:42px;height:42px;font-size:18px} .vc-btn.end{width:32px;height:32px} .vc-chip{width:26px;height:26px;font-size:12px} }
+
+/* Chat: tagging a player with @ */
+.chat-tags{display:flex;gap:6px;overflow-x:auto;padding:6px 10px 0;scrollbar-width:none}
+.chat-tags[hidden]{display:none}
+.chat-tags button{flex:none;border:1px solid #e4bc6c;border-radius:999px;background:rgba(228,188,108,.18);color:#ffe2a6;padding:6px 11px;font:700 13px var(--body)}
+.chat-at{flex:none;width:40px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#ffe2a6;font:800 18px var(--body)}
+.chat .tag{font-weight:800;color:#3d7be0;text-transform:none;letter-spacing:0}
+.chat-log .tag{color:#9cc3ff}
+.chat .tag.me{color:#b07a00}
+.chat-log .tag.me{color:#ffd36b}
+.chat-log li.tagme{background:rgba(228,188,108,.22);box-shadow:inset 3px 0 0 #e4bc6c}
+.chat-pop.tagme{box-shadow:0 0 0 3px #e4bc6c,0 10px 26px rgba(0,0,0,.4)}
+.chat-n.tag{background:#e4bc6c;color:#2a1d05}

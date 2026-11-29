@@ -420,6 +420,7 @@ function lateAdmit(id, name, el){
   if (!el || el.value === '' || !(v >= 0)) return toast('Type a starting score of 0 or more');
   if ((G.late || []).length + G.players.length >= ENG[GID].max) return toast('The table is full');
   G.late = [...(G.late || []), {id, name, score:v}];
+  ['late-name', 'late-new', 'late-' + id].forEach(k => typed.delete(k));   // added: the boxes start empty again
   const wait = {...(G.wait || {})}; delete wait[id]; G.wait = wait;
   if (G.pay?.on) G.pay = {...G.pay, paid:{...(G.pay.paid || {}), [id]:true}};
   log(G, `${name} will join next round with ${v.toLocaleString()} ${ENG[GID].late.unit}`);
@@ -534,10 +535,29 @@ chatEl.innerHTML = `<button class="chat-btn" data-c="toggle" aria-label="Table c
     <header><b>Table chat</b><button class="tool" data-c="toggle">Close</button></header>
     <ol class="chat-log"></ol>
     <div class="chat-quick">${QUICK.map(q => `<button data-c="quick">${q}</button>`).join('')}</div>
-    <form class="chat-form"><input class="chat-in" maxlength="120" placeholder="Say something…" aria-label="Message" autocomplete="off"><button class="btn small gold">Send</button></form>
+    <div class="chat-tags" hidden></div>
+    <form class="chat-form"><button type="button" class="chat-at" data-c="at" aria-label="Tag a player">@</button><input class="chat-in" maxlength="120" placeholder="Say something…" aria-label="Message" autocomplete="off"><button class="btn small gold">Send</button></form>
   </section>`;
 document.body.append(chatEl);
 const chatOn = () => !!net.room && screen === 'game' && mode !== 'local' && !!G;
+// Tagging: "@Name" in a message buzzes that player and lights it up for them. Typing @ (or the @ button) suggests the players.
+const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const myName = () => String(G?.players?.find(p => p.id === me)?.name || form.name || '').trim();
+const tagNames = () => [...new Set((G?.players || []).filter(p => p.id !== me).map(p => String(p.name || '').trim()).filter(Boolean))];
+const tags = (t, name) => !!name && new RegExp('@' + escRe(name) + '(?![\\p{L}\\p{N}])', 'iu').test(t);
+function tagHtml(t){   // the message, safe to show, with each @Name in bold (yours in gold)
+  let h = esc(t);
+  for (const n of [...new Set([myName(), ...tagNames()])].filter(Boolean).sort((a, b) => b.length - a.length))
+    h = h.replace(new RegExp('@' + escRe(esc(n)) + '(?![\\p{L}\\p{N}])', 'giu'), m => `<span class="tag ${n === myName() ? 'me' : ''}">${m}</span>`);
+  return h;
+}
+function tagSuggest(){
+  const i = chatEl.querySelector('.chat-in'), box = chatEl.querySelector('.chat-tags');
+  const q = /(?:^|\s)@([^@]*)$/.exec(i.value.slice(0, i.selectionEnd ?? i.value.length));
+  const list = q ? tagNames().filter(n => n.toLowerCase().startsWith(q[1].toLowerCase())) : [];
+  box.hidden = !list.length;
+  box.innerHTML = list.map(n => `<button type="button" data-c="tag" data-n="${esc(n)}">@${esc(n)}</button>`).join('');
+}
 function chatPull(){
   if (!chatOn()) return;
   if (chat.code !== G.code) chat = {code:G.code, log:[], seen:{}, mine:[], open:chat.open, unread:0};
@@ -552,11 +572,11 @@ function chatPull(){
       const e = {pid:pr.pid, name:String(pr.name || 'Player').slice(0, 18), t:m.t.slice(0, 120), n:m.n};
       chat.log.push(e);
       if (ENG[GID]?.onChat?.(e)) continue;   // the game showed it its own way (Scribble's floating reactions)
-      if (pr.pid !== me){ fresh = e; if (!chat.open) chat.unread++; }
+      if (pr.pid !== me){ fresh = e; if (!chat.open) chat.unread++; if (tags(e.t, myName())){ e.tag = true; if (!chat.open) chat.tagged = true; } }
     }
   }
   chat.log.sort((a, b) => a.n - b.n); chat.log = chat.log.slice(-80);
-  if (fresh){ sfx('turn'); if (!chat.open) chatPop(fresh); }
+  if (fresh){ sfx('turn'); if (fresh.tag) try { navigator.vibrate?.([90, 60, 90]); } catch {} if (!chat.open) chatPop(fresh); }
   drawChat(true);
 }
 function chatSay(t){
@@ -572,7 +592,7 @@ function chatSay(t){
 let popT = 0;
 function chatPop(e){
   const p = chatEl.querySelector('.chat-pop');
-  p.innerHTML = `<b>${esc(e.name)}</b> ${esc(e.t)}`; p.classList.add('on');
+  p.innerHTML = `<b>${esc(e.name)}</b> ${tagHtml(e.t)}`; p.classList.add('on'); p.classList.toggle('tagme', !!e.tag);
   clearTimeout(popT); popT = setTimeout(() => p.classList.remove('on'), 3200);
 }
 function drawChat(list){
@@ -580,21 +600,28 @@ function drawChat(list){
   chatEl.hidden = !on; if (!on) return;
   const panel = chatEl.querySelector('.chat-panel'), n = chatEl.querySelector('.chat-n');
   panel.hidden = !chat.open;
-  n.hidden = !chat.unread; n.textContent = chat.unread > 9 ? '9+' : chat.unread;
+  n.hidden = !chat.unread; n.textContent = chat.tagged ? '@' : chat.unread > 9 ? '9+' : chat.unread; n.classList.toggle('tag', !!chat.tagged);
   if (!list) return;
   const ol = chatEl.querySelector('.chat-log');
-  ol.innerHTML = chat.log.length ? chat.log.map(e => `<li class="${e.pid === me ? 'me' : ''}"><b style="--pc:${G?.players ? seatColor(G, e.pid) : '#fff'}">${e.pid === me ? 'You' : esc(e.name)}</b><span>${esc(e.t)}</span></li>`).join('')
+  ol.innerHTML = chat.log.length ? chat.log.map(e => `<li class="${e.pid === me ? 'me' : ''} ${e.tag ? 'tagme' : ''}"><b style="--pc:${G?.players ? seatColor(G, e.pid) : '#fff'}">${e.pid === me ? 'You' : esc(e.name)}</b><span>${tagHtml(e.t)}</span></li>`).join('')
     : '<li class="muted">No messages yet. Say hi 👋</li>';
   ol.scrollTop = ol.scrollHeight;
 }
 chatEl.addEventListener('click', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
-  if (b.dataset.c === 'toggle'){ chat.open = !chat.open; chat.unread = 0; chatEl.querySelector('.chat-pop').classList.remove('on'); drawChat(true); if (chat.open) chatEl.querySelector('.chat-in').focus(); }
+  if (b.dataset.c === 'at' || b.dataset.c === 'tag'){
+    const i = chatEl.querySelector('.chat-in'), end = i.selectionEnd ?? i.value.length, head = i.value.slice(0, end), tail = i.value.slice(end);
+    const put = b.dataset.c === 'at' ? (/(^|\s)$/.test(head) ? '@' : ' @') : null;
+    const h = put ? head + put : head.replace(/@[^@]*$/, '@' + b.dataset.n + ' ');
+    i.value = (h + tail).slice(0, 120); i.focus(); i.setSelectionRange(h.length, h.length); tagSuggest(); return;
+  }
+  if (b.dataset.c === 'toggle'){ chat.open = !chat.open; chat.unread = 0; chat.tagged = false; chatEl.querySelector('.chat-pop').classList.remove('on'); drawChat(true); if (chat.open) chatEl.querySelector('.chat-in').focus(); }
   if (b.dataset.c === 'quick') chatSay(b.textContent);
 });
 chatEl.querySelector('.chat-form').addEventListener('submit', e => {
-  e.preventDefault(); const i = chatEl.querySelector('.chat-in'); chatSay(i.value); i.value = ''; i.focus();
+  e.preventDefault(); const i = chatEl.querySelector('.chat-in'); chatSay(i.value); i.value = ''; i.focus(); tagSuggest();
 });
+chatEl.querySelector('.chat-in').addEventListener('input', tagSuggest);
 chatEl.addEventListener('keydown', e => { if (e.key === 'Escape' && chat.open){ chat.open = false; drawChat(); } });
 
 function vGame(s){
@@ -978,8 +1005,30 @@ function flights(s, before){
 // Replacing the page can blur an input mid-edit, which fires its change handler, which renders again:
 // that nested render waits until this one is done instead of tearing the page down twice.
 let rendering = false;
+// Typing while the screen redraws (a player moved, a clock ticked): every redraw replaces the text boxes, so
+//  - text typed into a box the game doesn't keep in its own state (bug report, payment, own words…) is put back,
+//  - and while a phone keyboard is still composing a word, redraws wait (replacing the box mid-word makes the
+//    keyboard type the word again). After 3 seconds without typing they go ahead anyway.
+// A redraw also waits while a finger or mouse button is down (at most 1.5 seconds): leaving a box saves it and
+// redraws, and replacing the button under the finger mid-tap made that tap do nothing.
+const typed = new Map();   // box id -> what's been typed in it
+const TEXT = 'input:not([type=checkbox],[type=radio],[type=range],[type=file]),textarea';
+let composing = false, typedAt = 0, held = 0, pressAt = 0;
+app.addEventListener('input', e => {
+  const t = e.target; typedAt = Date.now();
+  if (t.id && t.matches(TEXT) && !t.matches('[data-f],[data-local],#sc-in')) typed.set(t.id, t.value);   // those three keep their own text
+}, true);
+app.addEventListener('compositionstart', () => { composing = true; });
+const unhold = () => { if (held){ clearTimeout(held); held = setTimeout(() => { held = 0; render(); }); } };   // after the tap's own click
+app.addEventListener('compositionend', () => { composing = false; unhold(); });
+addEventListener('pointerdown', e => { if (app.contains(e.target)) pressAt = Date.now(); }, true);
+addEventListener('pointerup', () => { pressAt = 0; unhold(); }, true);
+addEventListener('pointercancel', () => { pressAt = 0; unhold(); }, true);
 function render(){
   if (rendering) return void queueMicrotask(render);
+  const now = Date.now(), wait = Math.max(composing && app.contains(document.activeElement) ? 3000 - (now - typedAt) : 0, pressAt ? 1500 - (now - pressAt) : 0);
+  if (wait > 0){ clearTimeout(held); held = setTimeout(() => { held = 0; render(); }, wait + 50); return; }
+  clearTimeout(held); held = 0;
   if (screen === 'game' && ENG[GID]?.busy?.()) return;   // mid-stroke in Scribble: it renders when the pen lifts
   rendering = true;
   try { renderNow(); } finally { rendering = false; }
@@ -989,7 +1038,8 @@ function renderNow(){
   if (!reduce && !app.querySelector('.curtain')) app.querySelectorAll('[data-cid]').forEach(el => before.set(el.dataset.cid, el.getBoundingClientRect()));   // cards under a pass screen don't count as seen
   if (mode === 'local' && G && G.phase !== 'lobby'){ const nd = ENG[GID].needs?.(G); if (nd?.length) me = nd[0]; }
   const s = G && viewState();
-  const focusId = document.activeElement?.id, selStart = document.activeElement?.selectionStart;
+  const fa = app.contains(document.activeElement) ? document.activeElement : null;
+  const focusId = fa?.id; let sel = null; try { sel = fa && fa.matches(TEXT) ? [fa.selectionStart, fa.selectionEnd] : null; } catch {}
   document.body.dataset.game = screen === 'hub' ? '' : GID;   // lets each game theme the page behind it
   app.innerHTML = screen === 'hub' ? vHub() : screen === 'home' || !s ? ENG[GID].home() : s.phase === 'lobby' ? vLobby(s) : ENG[GID].view(s);
   if (ui.modal === 'rules' && screen !== 'game') app.insertAdjacentHTML('beforeend', (ENG[GID].rules || vRules)());
@@ -1006,7 +1056,8 @@ function renderNow(){
     else if (G.gone?.[me]) app.insertAdjacentHTML('beforeend', '<div class="late-bar"><span>You were voted out of this game.</span><button class="btn small" data-do="leave">Leave</button></div>');
   }
   drawChat();
-  if (focusId){ const f = document.getElementById(focusId); if (f){ f.focus({preventScroll:true}); try { f.setSelectionRange(selStart, selStart); } catch {} } }
+  for (const [id, v] of typed){ const f = document.getElementById(id); if (!f || !app.contains(f)) typed.delete(id); else if (f.value !== v) f.value = v; }
+  if (focusId){ const f = document.getElementById(focusId); if (f && f !== document.activeElement){ f.focus({preventScroll:true}); try { if (sel) f.setSelectionRange(...sel); } catch {} } }
   if (s && screen === 'game') events(s);
   const flown = !(s && screen === 'game' && s.players && s.phase !== 'lobby') ? new Set() : GID === 'dealmaker' ? flights(s, before) : ENG[GID].motion?.(s, before) || new Set();
   const was = prevS;
@@ -1171,7 +1222,7 @@ async function joinRoom(code){
   const tick = () => {
     const now = JSON.stringify(net.room.peers().map(p => [p.peer, {...p.presence, ink:0}]));
     if (now !== sig){ sig = now; if (mode === 'host') hostTick(); else guestTick(); chatPull(); }
-    ENG[GID]?.onPeers?.();
+    ENG[GID]?.onPeers?.(); Voice.sync();
   };
   net.room.onPeers(tick, () => toast('Lost the live connection to the table'));
   setTimeout(tick, 1500);
@@ -1223,6 +1274,7 @@ async function joinTable(code){
   screen = 'game'; render();
 }
 function leave(){
+  Voice.stop();
   net.unsub?.(); net.unsub = null; net.room?.leave().catch(() => {}); net.room = null;
   mode = null; G = null; opt = null; screen = 'home'; seenLog = -1; me = myPid(); skew = 0;
   ui = freshUI(); render();

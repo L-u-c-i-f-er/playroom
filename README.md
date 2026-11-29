@@ -138,7 +138,9 @@ Hidden information (other players' hands) is sent to every browser at the table 
 
 **Voting a player out:** during an online game the host taps **Players** and calls a vote on someone. Everyone else votes Remove or Keep; a majority removes them (a tie keeps them, and the vote lapses after a minute). The game plays their turns safely until the round ends, then deals without them.
 
-**Table chat:** every online table has a chat button on the right edge, in the lobby and during play, with quick reactions. Messages travel with each player's live connection, so chat keeps working while the host's phone is away; nothing is stored.
+**Table chat:** every online table has a chat button on the right edge, in the lobby and during play, with quick reactions. Messages travel with each player's live connection, so chat keeps working while the host's phone is away; nothing is stored. To tag someone, type `@` (or tap the **@** button) and pick their name: the tagged player's phone buzzes, the chat button shows a gold **@**, and the message is highlighted for them.
+
+**Voice chat:** the 🎤 button above the chat button joins the table's voice chat (the browser asks for the microphone first). A number on it shows how many are already talking. Once in, the button mutes and unmutes, ✕ leaves, and a dot for each player in voice glows while they talk (🔇 when muted, faded while still connecting). The sound goes straight between the players' devices (WebRTC); the server only passes along the short connection handshakes, so voice adds almost no load to it. There's no relay server, so a player on a network that blocks direct connections (some mobile data networks) sees “Couldn’t connect voice” while everything else keeps working.
 
 **Tic Tac Toe:** 2–8 players, online or on one device, two at the board at a time: winner stays on, the loser goes to the back of the queue, and after a draw both step down if anyone is waiting. The challenger is X and moves first; when the same two meet again, X swaps. Friends can join between rounds.
 

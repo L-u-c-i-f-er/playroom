@@ -58,6 +58,7 @@ const PlayNet = (() => {
     if (m.t === 'doc') docSubs.get(m.path)?.forEach(fn => fn(snap(m.data)));
     if (m.t === 'peers') rooms.get(m.room)?.setPeers(m.peers);
     if (m.t === 'peer') rooms.get(m.room)?.setPeer(m.peer, m.presence);   // just the one player who changed
+    if (m.t === 'signal') rooms.get(m.room)?.signals.forEach(fn => fn(m.from, m.data));   // voice chat handshakes
   }
   // After a reconnect: follow the same tables and rejoin the same rooms with the same presence.
   function restore(){
@@ -97,6 +98,11 @@ const PlayNet = (() => {
       peers:() => peers,
       onPeers(fn){ handlers.add(fn); queueMicrotask(() => fn({peers, joined:peers, left:[], updated:[]})); return () => handlers.delete(fn); },
       connected:() => !!ws,
+      me:() => peerId,
+      // Voice chat: a handshake message to one player in this room (no answer comes back), and the ones sent to us.
+      signals:new Set(),
+      signal(to, data){ if (ws) ws.send(JSON.stringify({t:'signal', room:name, to, data})); },
+      onSignal(fn){ r.signals.add(fn); return () => r.signals.delete(fn); },
       leave(){ rooms.delete(name); return call({t:'leave', room:name}).then(() => {}); },
     };
     return r;

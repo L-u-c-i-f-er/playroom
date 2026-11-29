@@ -249,6 +249,11 @@ function handle(ws, m){
       me.presence = m.presence; reply(true); broadcastPeers(m.room, ws.peer);
       return;
     }
+    case 'signal': {   // voice chat: pass a connection handshake to one player at the same table (the audio itself goes phone to phone)
+      const room = rooms.get(m.room), to = room?.get(m.to);
+      if (!room?.has(ws.peer) || !to || !m.data || typeof m.data !== 'object' || bytes(m.data) > 16 * 1024) return;
+      return raw(to.ws, JSON.stringify({t:'signal', room:m.room, from:ws.peer, data:m.data}));
+    }
     case 'leave':
       leaveRoom(ws, m.room); return reply(true);
     case 'ping':
