@@ -2092,3 +2092,33 @@ button,[data-do],input,select,textarea,a{touch-action:manipulation}
   [data-game="scribble"] .vc-who,[data-game="scribble"] .vc-btns{display:flex;align-items:center;gap:6px}
   [data-game="scribble"] .vc-who:empty{display:none}
 }
+/* Add a player mid-game: a toolbar button (gold and pulsing when someone asks to join) */
+.tool.late-tool{color:var(--text);border-color:rgba(228,188,108,.5);white-space:nowrap}
+.tool.late-tool small{color:var(--muted);font-size:12px}
+.tool.late-tool.ask{background:#e4bc6c;color:#2a1d05;border-color:#e4bc6c;animation:lateask 2s ease-in-out infinite}
+.tool.late-tool b{font-weight:800}
+@keyframes lateask{0%,100%{box-shadow:0 0 0 0 rgba(228,188,108,.6)}50%{box-shadow:0 0 0 7px rgba(228,188,108,0)}}
+@media (prefers-reduced-motion:reduce){ .tool.late-tool.ask{animation:none} }
+button.toast{pointer-events:auto;cursor:pointer;border:0;font-family:inherit}
+.toast.tap{background:#e4bc6c;color:#2a1d05;border:2px solid #2a1d05}
+/* Phones: keep things from sitting on top of each other */
+/* Mafia: a seat never pokes past the table's edge */
+.mf-seat{--hw:56px;left:clamp(var(--hw),var(--x),calc(100% - var(--hw)))}
+@media (max-width:700px){ .mf-seat{--hw:42px} }
+/* Dealmaker: the hand squeezes its fan to fit the screen (up to about a dozen cards), instead of running off the edge */
+@media (max-width:700px){ .hand .slot:not(.sel){margin-inline:clamp(-34px,calc(((100vw - 124px) / var(--n,7) - 84px) / 2),-12px)} }
+/* The chat button and voice dock: draggable, snapping to either side */
+.chat-btn,.vc-btn{touch-action:none}
+.chat.left{right:auto;left:max(12px,env(safe-area-inset-left,0px))}
+.chat.left .chat-pop{right:auto;left:58px;border-radius:14px 14px 14px 4px;transform:translateX(-10px)}
+.chat.left .chat-pop.on{transform:none}
+.chat.left .vc{right:auto;left:0}
+.chat-panel header .row{display:flex;gap:6px;align-items:center}
+.vc-join{color:#9ff0b4;border-color:rgba(111,220,140,.5)}
+.chat:has(.vc.in) .vc-join{display:none}
+/* Phones: the mic shows only while someone's in voice; otherwise "Voice" waits in the chat panel */
+@media (max-width:700px){ .vc:not(.in):not(.busy){display:none} }
+@media (max-width:960px){ [data-game="scribble"] .chat.left .vc{right:auto;left:calc(100% + 8px)} }
+/* Voice: a player this phone can't reach (a red ring; it keeps retrying quietly) */
+.vc-chip.dead .vc-av{opacity:.45}
+.vc-chip.dead::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid #ff5a4f}

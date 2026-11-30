@@ -76,6 +76,8 @@ The main site's Scribble tile then opens the Scribble site, the Scribble site op
 | `ONLY_GAME` | (none) | Run just this game on this site, e.g. `scribble` |
 | `MAIN_URL` | (none) | On a single-game site: the main site's address, for “All games” and other tables |
 | `SCRIBBLE_URL` | (none) | On the main site: where Scribble runs, if it has its own site |
+| `TURN_KEY_ID`, `TURN_KEY_TOKEN` | (none) | Voice chat relay from Cloudflare (free up to 1,000 GB a month), so players on strict networks can hear each other. Set on every site that runs voice |
+| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | (none) | Or any other TURN relay with fixed login details (`TURN_URLS` comma separated) |
 | `ADMIN_KEY` | (none) | Password for reading game requests at `/admin/requests`. Without it that page stays off |
 | `REQUESTS_FILE` | `data/requests.json` | Where game requests are saved |
 | `GITHUB_TOKEN` | (none) | Optional: also open each game request as a GitHub issue |
@@ -138,7 +140,7 @@ Hidden information (other players' hands) is sent to every browser at the table 
 
 **Voting a player out:** during an online game the host taps **Players** and calls a vote on someone. Everyone else votes Remove or Keep; a majority removes them (a tie keeps them, and the vote lapses after a minute). The game plays their turns safely until the round ends, then deals without them.
 
-**Table chat:** every online table has a chat button on the right edge, in the lobby and during play, with quick reactions. Messages travel with each player's live connection, so chat keeps working while the host's phone is away; nothing is stored. To tag someone, type `@` (or tap the **@** button) and pick their name: the tagged player's phone buzzes, the chat button shows a gold **@**, and the message is highlighted for them.
+**Table chat:** every online table has a chat button on the right edge, in the lobby and during play, with quick reactions. Messages travel with each player's live connection, so chat keeps working while the host's phone is away; nothing is stored. The chat button finds a free spot by itself (along either edge, never on top of the game's buttons or cards), and it can be dragged anywhere up or down either side; each device remembers where it was put. To tag someone, type `@` (or tap the **@** button) and pick their name: the tagged player's phone buzzes, the chat button shows a gold **@**, and the message is highlighted for them.
 
 **Voice chat:** the 🎤 button above the chat button joins the table's voice chat (the browser asks for the microphone first). A number on it shows how many are already talking. Once in, the button mutes and unmutes, ✕ leaves, and a dot for each player in voice glows while they talk (🔇 when muted, faded while still connecting). The sound goes straight between the players' devices (WebRTC); the server only passes along the short connection handshakes, so voice adds almost no load to it. To keep it from slowing the game on weak connections, nothing is sent while a player is silent and each voice stream is capped at 24 kbps. On phones the dock shows one chip (who's talking now) instead of every avatar, so it never covers the game. There's no relay server, so a player on a network that blocks direct connections (some mobile data networks) sees “Couldn’t connect voice” while everything else keeps working.
 

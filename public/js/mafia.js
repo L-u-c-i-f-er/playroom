@@ -240,7 +240,7 @@ const MAF = (() => {
           const a = Math.PI / 2 + 2 * Math.PI * ((i - k0 + n) % n) / n, x = 50 + 44 * Math.cos(a), y = 50 + 40 * Math.sin(a);
           const tap = canTap(p), sel = ui.mpick === p.id;
           const st = !p.alive ? ROLE[p.role].name : shown(p) ? ROLE[p.role].name : s.stage === 'roles' ? (p.ready ? 'Ready' : 'Looking…') : s.stage === 'day' && !local && p.vote != null ? 'Voted' : '';
-          return `<button class="mf-seat ${p.alive ? '' : 'dead'} ${sel ? 'sel' : ''} ${tap ? 'tap' : ''} ${p.id === me && !local ? 'me' : ''}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" ${tap ? `data-do="mfpick" data-id="${esc(p.id)}" aria-pressed="${sel}"` : 'disabled'} data-pid="${esc(p.id)}">
+          return `<button class="mf-seat ${p.alive ? '' : 'dead'} ${sel ? 'sel' : ''} ${tap ? 'tap' : ''} ${p.id === me && !local ? 'me' : ''}" style="--x:${x.toFixed(1)}%;top:${y.toFixed(1)}%" ${tap ? `data-do="mfpick" data-id="${esc(p.id)}" aria-pressed="${sel}"` : 'disabled'} data-pid="${esc(p.id)}">
             <span class="mf-tok">${shown(p) ? `<span class="mf-peek">${pc(p.card, {cls:'xs'})}</span>` : ''}${avatar(s, p)}${sel && open ? `<i class="mf-mark">${MARK[meP.role]}</i>` : ''}${localDay && sel ? '<i class="mf-mark">✕</i>' : ''}</span>
             <b>${on && !on.has(p.id) ? '<span class="dot"></span> ' : ''}${esc(p.name)}</b>${st ? `<small>${st}</small>` : ''}
             ${tally[p.id] ? `<span class="mf-votes">${'<i></i>'.repeat(tally[p.id])}</span>` : ''}

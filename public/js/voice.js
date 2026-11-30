@@ -9,10 +9,20 @@
    a phone waking up) the audio carries on untouched. A link is rebuilt only when that player starts voice
    afresh (a reload gives a new session id), and when a phone changes network (Wi-Fi to mobile data) the
    link reconnects in place (an ICE restart) instead of going quiet.
-   ponytail: no relay (TURN) server, so a phone on a strict carrier network may not connect; add one if friends can't hear each other.
+   Two phones behind strict networks (common on mobile data) can't reach each other directly: with a TURN relay set
+   on the server (see /api/ice in server.js) their audio goes through it. A link that won't come up is re-dialled,
+   and a phone that blocks autoplay asks for one tap.
    ===================================================================== */
 const Voice = (() => {
-  const ICE = [{urls:['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']}];
+  const STUN = [{urls:['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478']}];
+  let ICE = STUN, relay = false;   // the server's list (/api/ice): with a TURN relay, phones that can't reach each other directly still connect
+  const getIce = () => fetch('/api/ice', {signal:AbortSignal.timeout?.(4000)}).then(r => r.json()).then(j => j.iceServers?.length ? j.iceServers : STUN).catch(() => STUN);
+  const TRIES = 4;   // re-dials for a link that won't come up, before it's marked as unreachable
+  // Phones may refuse to play sound until the screen is tapped: the next tap anywhere starts every waiting voice.
+  const blocked = new Set();
+  const play = a => a.play().then(() => blocked.delete(a)).catch(() => { if (!blocked.size) toast('Tap here to hear voice chat', 'tap', unblock); blocked.add(a); });
+  const unblock = () => { ac?.resume?.().catch(() => {}); [...blocked].forEach(play); };
+  addEventListener('pointerdown', () => { if (blocked.size) unblock(); }, true);
   const TALK = .035;      // sound level that counts as talking
   const GONE = 60000;     // a player missing from the table this long (and not connected) is let go
   // Light on the network, so voice never slows the game: nothing is sent while you're silent (Opus DTX),
@@ -44,8 +54,10 @@ const Voice = (() => {
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) return toast('Voice chat doesn’t work in this browser');
     if (!net.room || on) return;
     ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.().catch(() => {});   // made inside the tap, so phones allow it
+    const iceP = getIce();
     try { stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}}); }
     catch { ac.close().catch(() => {}); ac = null; return toast('Allow the microphone to use voice chat'); }
+    ICE = await iceP; relay = ICE.some(s => [].concat(s.urls).some(u => /^turns?:/.test(u)));
     on = true; muted = false; room = net.room; warned = {};
     vs = Math.random().toString(36).slice(2, 10);
     try { myLevel = levelOf(stream); } catch { myLevel = null; }
@@ -69,33 +81,41 @@ const Voice = (() => {
   }
   function drop(pid){
     const l = links.get(pid); if (!l) return;
-    links.delete(pid); clearTimeout(l.rt); l.pc.close(); l.audio.remove();
+    links.delete(pid); clearTimeout(l.rt); l.pc.close(); l.audio.remove(); blocked.delete(l.audio);
   }
+  // A link that isn't through yet (or lost its path): the leader dials again with a fresh route search (ICE restart),
+  // and the other side asks it to. After a few tries it's marked unreachable (a red ring), and keeps quietly retrying.
+  function retry(pid, l){
+    if (links.get(pid) !== l || !on || l.pc.connectionState === 'connected') return;
+    if (++l.tries === TRIES + 1){
+      l.dead = true; draw();
+      if (!warned[pid]){ warned[pid] = 1; toast(`Can’t reach ${l.name} for voice${relay ? '. Their connection may be too weak' : '. Their network blocks direct calls'}`); }
+    }
+    if (leader(pid)) offer(l, true); else send(l, {want:1});
+    watch(pid, l, Math.min(30000, 6000 + 3000 * l.tries));
+  }
+  const watch = (pid, l, ms) => { clearTimeout(l.rt); l.rt = setTimeout(() => retry(pid, l), ms); };
   // The leader sends an offer: the first one, or an ICE restart to reconnect a link that lost its path.
   function offer(l, restart){
     l.q = l.q.then(async () => { await l.pc.setLocalDescription(lean(await l.pc.createOffer(restart ? {iceRestart:true} : {}))); send(l, {sdp:l.pc.localDescription.toJSON()}); }).catch(() => {});
   }
   function link(pid, s){
     const pc = new RTCPeerConnection({iceServers:ICE});
-    const l = {pc, audio:Object.assign(document.createElement('audio'), {autoplay:true, hidden:true}), level:null, q:Promise.resolve(), vs:s.vs, sock:s.sock, name:s.name, vm:s.vm, ever:false, gone:0, rt:0};
+    const l = {pc, audio:Object.assign(document.createElement('audio'), {autoplay:true, hidden:true}), level:null, q:Promise.resolve(), vs:s.vs, sock:s.sock, name:s.name, vm:s.vm, ever:false, gone:0, rt:0, tries:0, dead:false};
     l.audio.setAttribute('playsinline', ''); document.body.append(l.audio);
     links.set(pid, l);
     stream.getTracks().forEach(t => pc.addTrack(t, stream));
     pc.onicecandidate = e => e.candidate && send(l, {ice:e.candidate.toJSON()});
-    pc.ontrack = e => { l.audio.srcObject = e.streams[0]; l.audio.play().catch(() => {}); try { l.level = levelOf(e.streams[0]); } catch {} };
+    pc.ontrack = e => { l.audio.srcObject = e.streams[0]; play(l.audio); try { l.level = levelOf(e.streams[0]); } catch {} };
     pc.onconnectionstatechange = () => {
       const st = pc.connectionState;
-      clearTimeout(l.rt);
-      if (st === 'connected'){ l.ever = true; cap(pc); }
-      // Lost the path (e.g. a phone switched from Wi-Fi to mobile data): give it a moment, then reconnect in place.
-      if (st === 'disconnected') l.rt = setTimeout(() => { if (links.get(pid) === l && pc.connectionState !== 'connected' && leader(pid)) offer(l, true); }, 2500);
-      if (st === 'failed'){
-        if (l.ever){ if (leader(pid)) offer(l, true); }
-        else if (!warned[pid]){ warned[pid] = 1; toast(`Couldn’t connect voice with ${l.name}. Their network may block it`); }
-      }
+      if (st === 'connected'){ clearTimeout(l.rt); Object.assign(l, {ever:true, tries:0, dead:false}); cap(pc); if (l.audio.paused && l.audio.srcObject) play(l.audio); }
+      if (st === 'disconnected') watch(pid, l, 2500);   // lost the path (e.g. Wi-Fi to mobile data): a moment, then reconnect in place
+      if (st === 'failed') retry(pid, l);
       draw();
     };
     if (leader(pid)) offer(l);
+    watch(pid, l, 10000);   // not through in 10 seconds (say a handshake got lost): dial again
     return l;
   }
   // A handshake from another player: handled one at a time per link, so a candidate never arrives before its offer.
@@ -108,6 +128,7 @@ const Voice = (() => {
     if (l && l.vs !== theirs){ drop(pr.pid); l = null; }   // they started voice afresh (a reload): a new link
     l ||= link(pr.pid, {sock:from, vs:theirs, name:String(pr.name || 'Player'), vm:!!pr.vm});
     l.sock = from;
+    if (d.want){ if (leader(pr.pid)) offer(l, true); return; }   // their side isn't through: dial again
     l.q = l.q.then(async () => {
       if (d.sdp){
         await l.pc.setRemoteDescription(d.sdp);
@@ -155,9 +176,9 @@ const Voice = (() => {
     const others = [...seen].map(([pid, s]) => ({pid, ...s}));
     const talking = (pid, lvl) => { if (lvl > TALK) heard[pid] = now; return now - (heard[pid] || 0) < 350; };
     const chips = !on ? [] : [{pid:me, name:'You', m:muted, ok:true, talk:!muted && talking(me, myLevel?.() || 0)},
-      ...others.map(o => { const l = links.get(o.pid); return {pid:o.pid, name:o.name, m:o.vm, ok:l?.pc.connectionState === 'connected', talk:!o.vm && talking(o.pid, l?.level?.() || 0)}; })];
+      ...others.map(o => { const l = links.get(o.pid); return {pid:o.pid, name:o.name, m:o.vm, ok:l?.pc.connectionState === 'connected', dead:!!l?.dead, talk:!o.vm && talking(o.pid, l?.level?.() || 0)}; })];
     const extra = chips.slice(SHOW);
-    const w = chips.slice(0, SHOW).map(c => `<span class="vc-chip ${c.talk ? 'talk' : ''} ${c.ok ? '' : 'wait'}" style="--pc:${G?.players ? seatColor(G, c.pid) : '#5a7'}" title="${esc(c.name)}${c.m ? ' (muted)' : c.ok ? '' : ' (connecting…)'}">
+    const w = chips.slice(0, SHOW).map(c => `<span class="vc-chip ${c.talk ? 'talk' : ''} ${c.ok ? '' : c.dead ? 'dead' : 'wait'}" style="--pc:${G?.players ? seatColor(G, c.pid) : '#5a7'}" title="${esc(c.name)}${c.m ? ' (muted)' : c.ok ? '' : c.dead ? ' (can’t connect)' : ' (connecting…)'}">
         <span class="vc-av">${esc((c.pid === me ? form.name.trim() || 'You' : c.name).slice(0, 1).toUpperCase())}</span>${c.m ? `<i class="vc-m">${ICON.off}</i>` : ''}</span>`).join('')
       + (extra.length ? `<span class="vc-chip vc-more ${extra.some(c => c.talk) ? 'talk' : ''}" title="${esc(extra.map(c => c.name).join(', '))}"><span class="vc-av">+${extra.length}</span></span>` : '')
       // Phones show this one chip instead of the list (it would cover the game): who's talking now, or how many are in voice.
@@ -166,12 +187,15 @@ const Voice = (() => {
     const b = on ? `<button class="vc-btn ${muted ? 'off' : 'live'}" data-v="mute" aria-pressed="${muted}" aria-label="${muted ? 'Unmute' : 'Mute'} your mic" title="${muted ? 'Unmute' : 'Mute'}">${muted ? ICON.off : ICON.mic}</button><button class="vc-btn end" data-v="end" aria-label="Leave voice chat" title="Leave voice">${ICON.end}</button>`
       : `<button class="vc-btn ${others.length ? 'invite' : ''}" data-v="join" aria-label="Join voice chat${others.length ? ` (${others.length} in voice)` : ''}" title="Voice chat">${ICON.mic}${others.length ? `<b class="vc-n">${others.length}</b>` : ''}</button>`;
     box.classList.toggle('in', on);
+    box.classList.toggle('busy', others.length > 0);   // phones show the mic only when someone's in voice (otherwise it's in the chat panel)
+    if (w === lastWho && b === lastBtns) return;
     if (w !== lastWho) who.innerHTML = lastWho = w;
     if (b !== lastBtns) btns.innerHTML = lastBtns = b;
+    placeChat();   // the dock changed size: keep it on screen where the player put the chat button
   }
   box.addEventListener('click', e => {
     const v = e.target.closest('[data-v]')?.dataset.v;
     if (v === 'join') start(); else if (v === 'mute') mute(); else if (v === 'end') stop();
   });
-  return {sync, stop, on:() => on};
+  return {sync, stop, start, on:() => on};
 })();

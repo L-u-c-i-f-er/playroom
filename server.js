@@ -145,6 +145,32 @@ const files = new Map();   // path -> {mtime, body, gz, etag, type}
 const clip = u => String(u || '').trim().replace(/\/+$/, '');
 const SITE = {only:process.env.ONLY_GAME || null, main:clip(process.env.MAIN_URL) || null, away:process.env.SCRIBBLE_URL ? {scribble:clip(process.env.SCRIBBLE_URL)} : {}};
 const CONFIG_JS = `window.PLAYROOM=${JSON.stringify(SITE)};`;
+/* ---------- voice chat relay (TURN) ----------
+   Voice goes phone to phone, but two phones behind strict networks (common on mobile data) can't reach each other
+   directly; a TURN relay passes their audio along. /api/ice tells the browser which servers to use:
+   - Cloudflare (free up to 1,000 GB a month): set TURN_KEY_ID and TURN_KEY_TOKEN. Credentials are made here, kept 12 hours.
+   - Any other TURN service with fixed details: set TURN_URLS (comma separated), TURN_USERNAME and TURN_CREDENTIAL.
+   With neither, only public STUN is used (direct connections only). */
+const STUN = [{urls:['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478']}];
+let iceCache = null;   // {at, servers}
+async function iceServers(){
+  const env = process.env;
+  if (env.TURN_KEY_ID && env.TURN_KEY_TOKEN){
+    if (iceCache && Date.now() - iceCache.at < 12 * 3600e3) return iceCache.servers;
+    try {
+      const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(env.TURN_KEY_ID)}/credentials/generate-ice-servers`, {
+        method:'POST', headers:{authorization:`Bearer ${env.TURN_KEY_TOKEN}`, 'content-type':'application/json'}, body:JSON.stringify({ttl:86400}), signal:AbortSignal.timeout(5000)});
+      const j = await r.json();
+      // Browsers can't use port 53, so those addresses only waste time.
+      const servers = (j.iceServers || []).map(s => ({...s, urls:[].concat(s.urls).filter(u => !/:53\b/.test(u))})).filter(s => s.urls.length);
+      if (r.ok && servers.length){ iceCache = {at:Date.now(), servers}; return servers; }
+      console.error('TURN credentials:', r.status, JSON.stringify(j).slice(0, 200));
+    } catch (e) { console.error('TURN credentials:', e.message); }
+    return iceCache?.servers || STUN;   // an older set still works for a while; otherwise direct only
+  }
+  if (env.TURN_URLS) return [...STUN, {urls:env.TURN_URLS.split(',').map(u => u.trim()).filter(Boolean), username:env.TURN_USERNAME || '', credential:env.TURN_CREDENTIAL || ''}];
+  return STUN;
+}
 const server = http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
@@ -157,6 +183,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(game ? 200 : 404, {'content-type':'application/json', 'cache-control':'no-store', 'access-control-allow-origin':'*'}).end(JSON.stringify(game ? {game} : {}));
     return;
   }
+  if (p === '/api/ice'){ iceServers().then(s => res.writeHead(200, {'content-type':'application/json', 'cache-control':'no-store'}).end(JSON.stringify({iceServers:s}))); return; }
   if (p === '/api/requests'){ if (req.method === 'POST') postRequest(req, res).catch(() => json(res, 500, {error:'Couldn’t save that. Try again'})); else res.writeHead(405).end(); return; }
   if (p === '/api/bugs'){ if (req.method === 'POST') postBug(req, res).catch(() => json(res, 500, {error:'Couldn’t send that. Try again'})); else res.writeHead(405).end(); return; }
   if (p === '/admin/requests' || p === '/admin/requests.json' || p === '/admin/bugs.json'){ adminRequests(req, res, p === '/admin/bugs.json' ? 'bugs' : p.endsWith('.json')); return; }

@@ -52,9 +52,11 @@ const seatColor = (s, id) => SEAT[Math.max(0, s.players.findIndex(p => p.id === 
 const avatar = (s, p, cls = '') => `<span class="av ${cls}" style="--pc:${seatColor(s, p.id)}">${esc((p.name || '?')[0].toUpperCase())}</span>`;
 const live = () => new Set((net.room?.peers() || []).map(p => p.presence?.pid).filter(Boolean));
 
-function toast(msg, cls = ''){
-  const el = document.createElement('div'); el.className = 'toast ' + cls; el.textContent = msg;
-  document.getElementById('toasts').append(el); setTimeout(() => el.remove(), 2800);
+// A short message; with onTap it's a button that does something (and stays a little longer).
+function toast(msg, cls = '', onTap){
+  const el = document.createElement(onTap ? 'button' : 'div'); el.className = 'toast ' + cls; el.textContent = msg;
+  if (onTap) el.onclick = () => { el.remove(); onTap(); };
+  document.getElementById('toasts').append(el); setTimeout(() => el.remove(), onTap ? 6000 : 2800);
 }
 function showBanner(e){
   const b = document.getElementById('banner');
@@ -397,9 +399,15 @@ function lateBar(s){
       : wait[me] || ui.asked ? '<span>Asked to join. Waiting for the host…</span>'
       : room > 0 ? '<button class="btn small gold" data-do="lateask">Ask to join this game</button>' : '<span>The table is full.</span>'}</div>`;
   }
-  const n = Object.keys(wait).length;
-  if (s.phase === 'play' && !n && !late.length) return '';   // mid-round it would only cover the table; new players join between rounds anyway
-  return `<div class="late-bar"><button class="btn small ${n ? 'gold' : ''}" data-do="lateopen">${n ? `${n} waiting to join` : 'Add a player'}${late.length ? ` · ${late.length} joining next round` : ''}</button></div>`;
+  return '';
+}
+// The host's button in the toolbar: "+ Player" between rounds, and gold with a count when someone asks to join.
+function lateTool(s){
+  if (!lateCan(s) || ui.modal) return '';
+  const late = s.late || [], n = Object.keys(s.wait || {}).length;
+  if (s.phase === 'play' && !n && !late.length) return '';   // mid-round only when someone's waiting: new players join between rounds anyway
+  const label = `${n ? `${n} waiting to join` : 'Add a player'}${late.length ? `, ${late.length} joining next round` : ''}`;
+  return `<button class="tool late-tool ${n ? 'ask' : ''}" data-do="lateopen" aria-label="${label}" title="${label}">${n ? `<b>${n}</b> waiting` : '+ Player'}${late.length && !n ? ` <small>· ${late.length} next</small>` : ''}</button>`;
 }
 function lateSheet(s){
   const e = ENG[GID], late = s.late || [], wait = Object.entries(s.wait || {}), room = e.max - s.players.length - late.length;
@@ -532,7 +540,7 @@ const chatEl = Object.assign(document.createElement('div'), {className:'chat', h
 chatEl.innerHTML = `<button class="chat-btn" data-c="toggle" aria-label="Table chat">💬<b class="chat-n" hidden></b></button>
   <div class="chat-pop" aria-live="polite"></div>
   <section class="chat-panel" role="dialog" aria-label="Table chat" hidden>
-    <header><b>Table chat</b><button class="tool" data-c="toggle">Close</button></header>
+    <header><b>Table chat</b><span class="row"><button class="tool vc-join" data-c="voice">🎤 Voice</button><button class="tool" data-c="toggle">Close</button></span></header>
     <ol class="chat-log"></ol>
     <div class="chat-quick">${QUICK.map(q => `<button data-c="quick">${q}</button>`).join('')}</div>
     <div class="chat-tags" hidden></div>
@@ -598,6 +606,7 @@ function chatPop(e){
 function drawChat(list){
   const on = chatOn();
   chatEl.hidden = !on; if (!on) return;
+  placeChat();
   const panel = chatEl.querySelector('.chat-panel'), n = chatEl.querySelector('.chat-n');
   panel.hidden = !chat.open;
   n.hidden = !chat.unread; n.textContent = chat.tagged ? '@' : chat.unread > 9 ? '9+' : chat.unread; n.classList.toggle('tag', !!chat.tagged);
@@ -615,6 +624,7 @@ chatEl.addEventListener('click', e => {
     const h = put ? head + put : head.replace(/@[^@]*$/, '@' + b.dataset.n + ' ');
     i.value = (h + tail).slice(0, 120); i.focus(); i.setSelectionRange(h.length, h.length); tagSuggest(); return;
   }
+  if (b.dataset.c === 'voice'){ chat.open = false; drawChat(); Voice.start(); return; }
   if (b.dataset.c === 'toggle'){ chat.open = !chat.open; chat.unread = 0; chat.tagged = false; chatEl.querySelector('.chat-pop').classList.remove('on'); drawChat(true); if (chat.open) chatEl.querySelector('.chat-in').focus(); }
   if (b.dataset.c === 'quick') chatSay(b.textContent);
 });
@@ -623,13 +633,57 @@ chatEl.querySelector('.chat-form').addEventListener('submit', e => {
 });
 chatEl.querySelector('.chat-in').addEventListener('input', tagSuggest);
 chatEl.addEventListener('keydown', e => { if (e.key === 'Escape' && chat.open){ chat.open = false; drawChat(); } });
+// The chat button (with the voice dock above it) can be dragged up and down either side, so it never sits on the
+// game's own buttons or cards. It snaps to the nearer side, and this device remembers the spot.
+let chatPos = store.get('chat-pos', null), chatDrag = null;   // {side:'l'|'r', y:fraction of the screen's height}
+function placeChat(){
+  if (!chatPos) return dodgeChat();
+  chatEl.classList.toggle('left', chatPos.side === 'l');
+  const above = chatEl.querySelector('.vc')?.offsetHeight || 0, btn = chatEl.querySelector('.chat-btn').offsetHeight || 48;
+  chatEl.style.top = Math.round(Math.max(above + 16, Math.min(innerHeight - btn - 12, chatPos.y * innerHeight))) + 'px';
+  chatEl.style.bottom = 'auto';
+}
+// Until the player places it, the button finds its own spot: the place on either edge nearest the usual one that
+// isn't on top of any of the game's buttons or cards (checked after each redraw, and when scrolling stops).
+function dodgeChat(){
+  if (chatEl.hidden) return;
+  chatEl.style.top = chatEl.style.bottom = ''; chatEl.classList.remove('left');   // start from the stylesheet's spot
+  const parts = [chatEl.querySelector('.chat-btn'), chatEl.querySelector('.vc')].map(e => e?.getBoundingClientRect()).filter(r => r?.width);
+  const u = {l:Math.min(...parts.map(r => r.left)), t:Math.min(...parts.map(r => r.top)), r:Math.max(...parts.map(r => r.right)), b:Math.max(...parts.map(r => r.bottom))};
+  const w = u.r - u.l, h = u.b - u.t, lift = parts[0].top - u.t;   // the button's place inside that whole block
+  const boxes = [...app.querySelectorAll('[data-do], button, input, textarea, select, [data-cid]')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.bottom > 0 && r.top < innerHeight);
+  const free = (x, y) => !boxes.some(r => r.left < x + w + 4 && r.right > x - 4 && r.top < y + h + 4 && r.bottom > y - 4);
+  for (let d = 0; d < innerHeight; d += 10) for (const y of d ? [u.t - d, u.t + d] : [u.t]){
+    if (y < 8 || y + h > innerHeight - 8) continue;
+    for (const [x, side] of [[u.l, 'r'], [12, 'l']]) if (free(x, y)){
+      if (d || side === 'l'){ chatEl.style.top = Math.round(y + lift) + 'px'; chatEl.style.bottom = 'auto'; chatEl.classList.toggle('left', side === 'l'); }
+      return;
+    }
+  }
+}
+let dodgeT = 0;
+addEventListener('scroll', () => { clearTimeout(dodgeT); if (!chatPos) dodgeT = setTimeout(dodgeChat, 250); }, {passive:true});
+chatEl.addEventListener('pointerdown', e => {
+  if (e.button || !e.target.closest('.chat-btn, .vc-btn')) return;
+  chatDrag = {x:e.clientX, y:e.clientY, id:e.pointerId, top:chatEl.getBoundingClientRect().top, moved:false};
+});
+addEventListener('pointermove', e => {
+  if (!chatDrag || e.pointerId !== chatDrag.id) return;
+  if (!chatDrag.moved && Math.hypot(e.clientX - chatDrag.x, e.clientY - chatDrag.y) < 8) return;
+  chatDrag.moved = true;
+  chatPos = {side:e.clientX < innerWidth / 2 ? 'l' : 'r', y:(chatDrag.top + e.clientY - chatDrag.y) / innerHeight};
+  placeChat();
+});
+const chatDrop = () => { if (chatDrag?.moved){ store.set('chat-pos', chatPos); chatEat = Date.now(); } chatDrag = null; };   // the click that ends a drag isn't a tap
+addEventListener('pointerup', chatDrop); addEventListener('pointercancel', chatDrop);
+addEventListener('resize', () => placeChat());
 // A tap outside the open chat closes it, and does nothing else (so a stray tap can't play a card or leave the table).
 let chatEat = 0;
 addEventListener('pointerdown', e => {
   if (!chat.open || chatEl.hidden || e.target.closest?.('.chat')) return;
   chat.open = false; drawChat(); chatEat = Date.now();
 }, true);
-addEventListener('click', e => { if (Date.now() - chatEat < 700){ chatEat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+addEventListener('click', e => { if (Date.now() - chatEat < 350){ chatEat = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 
 function vGame(s){
   if (s.phase === 'lobby') return vLobby(s);
@@ -796,7 +850,7 @@ function vHandbar(s, meP, myTurn){
   return `<section class="handbar" aria-label="Your hand">
     <div class="dock">${vDock(s, meP, myTurn)}</div>
     <div class="handrow">
-      <div class="hand">${hand.map((id, i) => {
+      <div class="hand" style="--n:${hand.length}">${hand.map((id, i) => {
         const d = i - mid, r = (d * Math.min(4, 26 / Math.max(hand.length, 1))).toFixed(2), y = (d * d * .9).toFixed(1);
         return `<div class="slot ${ui.sel === id ? 'sel' : ''}" style="--r:${r}deg;--y:${y}px" draggable="${canEnd}" data-drag="${id}">${cardEl(id, 'md', {cid:true, attrs:`data-do="sel" data-id="${id}" role="button" tabindex="0" aria-label="${esc(C(id).name)}"`})}</div>`;
       }).join('') || '<p class="empty">No cards in hand. You’ll draw 5 next turn.</p>'}</div>
@@ -1054,7 +1108,11 @@ function renderNow(){
   if (ui.modal === 'bug') app.insertAdjacentHTML('beforeend', vBug());
   if (screen === 'game' && ui.modal !== 'bug') app.querySelector('.tool[data-do="leave"]')?.insertAdjacentHTML('beforebegin', '<button class="tool bug" data-do="bugopen" aria-label="Report a bug">🐞<span> Bug</span></button>');
   if (screen === 'game' && s && lateCan(s)){
-    app.insertAdjacentHTML('beforeend', ui.modal === 'late' && mode !== 'guest' ? lateSheet(s) : lateBar(s));
+    // The host's "add a player" control lives in the top toolbar, so on phones it never covers the game's own buttons.
+    const t = mode !== 'guest' && lateTool(s), leave = app.querySelector('.tool[data-do="leave"]');
+    if (ui.modal === 'late' && mode !== 'guest') app.insertAdjacentHTML('beforeend', lateSheet(s));
+    else if (t && leave) leave.insertAdjacentHTML('beforebegin', t);
+    else app.insertAdjacentHTML('beforeend', t ? `<div class="late-bar">${t}</div>` : lateBar(s));
   }
   if (screen === 'game' && playing(G) && mode !== 'local'){
     if (mode === 'host') app.querySelector('.tool[data-do="leave"]')?.insertAdjacentHTML('beforebegin', '<button class="tool kick" data-do="players" aria-label="Vote to kick a player">Kick</button>');
@@ -1170,7 +1228,7 @@ function hostTick(){
     }
     if (pr.ask && lateCan(G) && !P(G, pr.pid) && !G.wait?.[pr.pid] && !(G.late || []).some(l => l.id === pr.pid) && !(G.nolate || []).includes(pr.pid)){
       G.wait = {...(G.wait || {}), [pr.pid]:{name}}; changed = true;
-      log(G, `${name} asks to join`);
+      log(G, `${name} asks to join`); toast(`${name} asks to join · Tap to add`, 'tap', () => { ui.modal = 'late'; render(); });
     }
     const kv = pr.kv, v = G.vote;
     if (kv && v && kv.id === v.id && voters(G).includes(pr.pid) && !v.yes[pr.pid] && !v.no[pr.pid]){
