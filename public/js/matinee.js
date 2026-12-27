@@ -46,7 +46,16 @@ const MT = (() => {
   const filmKey = t => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 
   /* ----- rules ----- */
+  // New places every round: a different order round the table, and never the same player starting twice running.
+  function reseat(seats, first){
+    const ring = a => { const ids = a.map(p => p.id), i = ids.indexOf(seats[0].id); return [...ids.slice(i), ...ids.slice(0, i)].join('|'); };
+    const was = ring(seats); let out;
+    do out = shuffle([...seats]); while (seats.length > 2 && ring(out) === was);
+    if (out[0].id === first) out.push(out.shift());
+    return out;
+  }
   function newGame(seats, extra = {}){
+    if (extra.round) seats = reseat(seats, extra.first);
     const c = {...cfg, ...(extra.cfg || {})};
     const s = {...extra, cfg:c, totals:{...(extra.totals || {})}, round:(extra.round || 0) + 1, phase:'play', step:'play', gid:rid(8), ack:extra.ack || {}, log:[], ln:0,
       players:seats.map(p => ({id:p.id, name:p.name, hand:[]})), deck:[], pile:[], used:[], claim:null, winner:null, gain:0, last:null};
@@ -54,8 +63,8 @@ const MT = (() => {
     const n = Math.min(8, Math.max(3, c.hand || 5));
     for (let i = 0; i < n; i++) s.players.forEach(p => p.hand.push(s.deck.pop()));
     s.top = fresh(s);
-    s.turn = (s.round - 1) % s.players.length;
-    log(s, `Round ${s.round}. On screen: ${card(s, s.top).name}. ${s.players[s.turn].name} starts`, 'turn');
+    s.turn = 0; s.first = s.players[0].id;
+    log(s, `Round ${s.round}. ${s.round > 1 ? 'Places shuffled. ' : ''}On screen: ${card(s, s.top).name}. ${s.players[s.turn].name} starts`, 'turn');
     return s;
   }
   function refill(s){
@@ -150,7 +159,7 @@ const MT = (() => {
   }
   // A film to judge: bring the vote into view, for anyone scrolled down to their hand.
   const onEvents = (fresh, s) => { if (s.step === 'vote' && needs(s).includes(me)) document.querySelector('.mt-claim')?.scrollIntoView({block:'nearest'}); };
-  const carry = s => s.local ? {local:true} : {};
+  const carry = s => ({first:s.first, ...(s.local ? {local:true} : {})});
 
   /* ----- client ----- */
   function face(s, id, o = {}){
@@ -160,7 +169,7 @@ const MT = (() => {
   }
   const backHTML = () => '<div class="mt-card mt-back"><i>🎬</i></div>';
   const at = n => { const i = TEL.findIndex(c => c.name === n); return i < 0 ? DECK.findIndex(c => c.name === n) : TEL0 + i; };
-  const art = () => `<div class="mt-art">${['Mahesh Babu', 'Samantha', 'Brahmanandam', 'Houseful', 'Ilaiyaraaja'].map((n, i) => `<div style="--i:${i - 2}">${face(null, at(n))}</div>`).join('')}</div>`;
+  const art = () => `<div class="mt-art">${['Mahesh Babu', 'Samantha', 'Brahmanandam', 'Houseful', 'S. S. Rajamouli'].map((n, i) => `<div style="--i:${i - 2}">${face(null, at(n))}</div>`).join('')}</div>`;
   const rules = () => sheet(`<div class="eyebrow">How to play</div><h2>Matinee rules</h2><ul class="rules">
       <li><b>Goal</b><span>Be first to play every card in your hand.</span></li>
       <li><b>Your turn</b><span>Pick a card and name one film that has both your card and the card on screen. Any language, any year.</span></li>
@@ -168,9 +177,10 @@ const MT = (() => {
       <li><b>Turned down</b><span>Your card comes back, you draw one more and your turn ends.</span></li>
       <li><b>One film, one use</b><span>A film that counted can’t be named again until the next round.</span></li>
       <li><b>Stuck?</b><span>Draw a card. That ends your turn.</span></li>
-      <li><b>Two decks</b><span>Telugu cinema: heroes, heroines, comedy, character actors, music and directors. Name a film both people worked on. Film moments: places, people, things, songs and twists. The host picks.</span></li>
+      <li><b>Two decks</b><span>Telugu cinema: heroes, heroines, comedy, character actors, music and directors, all well known since 2000. Name a film both people worked on. Film moments: places, people, things, songs and twists. The host picks.</span></li>
       <li><b>Special cards</b><span>Houseful: the next player draws 2. Interval: the next player misses a turn. Reel Change: a new card goes on screen. They need no film, but you can’t finish on one. The host can leave them out.</span></li>
       <li><b>Scoring</b><span>The winner gets a point for every card left in the other hands.</span></li>
+      <li><b>New places</b><span>Everyone’s place is shuffled for each new round, and a different player starts.</span></li>
       <li><b>Your own cards</b><span>The host can add up to ${OWN_MAX} of the group’s own cards before the game, such as favourite actors, directors or places.</span></li>
     </ul><details class="mt-credits"><summary>Photo credits</summary><p>From Wikimedia Commons, cropped to fit the cards.</p><ul>${TEL.filter(c => c.img).map(c => `<li><a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.file)}" target="_blank" rel="noopener">${esc(c.name)}</a>: ${esc(c.by)}, ${esc(c.lic)}</li>`).join('')}</ul></details><div class="acts"><button class="btn gold" data-do="closemodal">Got it</button></div>`);
   const deckName = c => c.deck ? 'Telugu cinema' : 'Film moments';
