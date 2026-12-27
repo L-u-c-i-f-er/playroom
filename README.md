@@ -1,9 +1,9 @@
 # Playroom
 
-Card and number games to play with friends: **Dealmaker** (Monopoly Deal rules), **Tambola / Housie**, **13-card Indian Rummy**, **Andar Bahar** (play-money chips), **Least Count**, **UNO**, **UNO Flip**, **UNO No Mercy**, **Mafia**, **Poker** (Texas Hold’em, play-money chips) and **Teen Patti**, plus **Solitaire** (Klondike, FreeCell, Spider) to play alone.
+Card and number games to play with friends: **Dealmaker** (Monopoly Deal rules), **Tambola / Housie**, **13-card Indian Rummy**, **Andar Bahar** (play-money chips), **Least Count**, **UNO**, **UNO Flip**, **UNO No Mercy**, **Mafia**, **Poker** (Texas Hold’em, play-money chips) **Teen Patti** and **Matinee** (name a film that has both cards), plus **Solitaire** (Klondike, FreeCell, Spider) to play alone.
 
 - **Online:** one person hosts a table and shares a 5-letter code. Friends open the site, enter the code and play from their own devices.
-- **Offline:** pass one device around (Dealmaker, Rummy, Least Count, UNO, UNO Flip, UNO No Mercy, Mafia, Poker, Teen Patti), bet from one shared screen (Andar Bahar), or use one device as the Tambola caller while everyone else opens tickets on their phones.
+- **Offline:** pass one device around (Dealmaker, Rummy, Least Count, UNO, UNO Flip, UNO No Mercy, Mafia, Poker, Teen Patti, Matinee), bet from one shared screen (Andar Bahar), or use one device as the Tambola caller while everyone else opens tickets on their phones.
 
 ## Run it on your computer
 
@@ -124,6 +124,8 @@ public/js/mafia.js     Mafia roles, night and day rules and screens
 public/js/solitaire.js Klondike, FreeCell and Spider rules and screens
 public/js/poker.js     Texas Hold’em rules, hand evaluator, side pots and screens
 public/js/teenpatti.js Teen Patti rules (blind/seen, show, sideshow, pot limit) and screens
+public/js/matinee.js   Matinee deck, film votes and screens
+public/js/matinee-telugu.js   Matinee's Telugu cinema people, photos and credits
 public/js/boot.js      loaded last; draws the hub once every game has registered
 test/                  rules checks (npm test)
 ```
@@ -135,6 +137,8 @@ Hidden information (other players' hands) is sent to every browser at the table 
 **Points caps:** Least Count (out at), the UNO games (play to) and Rummy (pool: out at, 0 for points rummy) take any number the host types, in the lobby or on the pass & play panel. The choice is remembered on that device.
 
 **Paid entry:** in any online lobby the host can turn on paid entry, set an entry fee, add who to pay and upload their payment QR. Players pay outside the app and tap "I've paid"; the host marks who really has, and only paid players get a seat when the game starts. The app never handles money; the host's QR is stored with the table (as `tables/CODE-qr`).
+
+**Matinee:** 2 to 8 players. Play a card and name one film that has both your card and the one on screen; the others vote, and a tie goes to the player. Drawing a card ends your turn. The host picks the deck: Telugu cinema (108 people, with freely licensed Wikimedia Commons photos credited under Rules > Photo credits) or film moments. In the lobby (or the pass & play panel) the host also sets the cards each, turns the special cards on or off, and can add up to 60 of the group’s own cards, such as favourite actors or places.
 
 **Turn timer:** in the lobby of any turn-based online game the host can set seconds per turn (15 to 120). The pill at the top counts down for whoever we are waiting on; when it runs out, the host's device makes a safe move for that player (draw, check or fold, pack, end the turn, throw the highest card…).
 

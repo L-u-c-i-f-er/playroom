@@ -175,6 +175,8 @@ const GAMES = [
    tags:['2–8 players', 'Grids 5×5 to 8×8', 'Online', 'Pass & play'], art:() => BINGO.art()},
   {id:'scribble', name:'Scribble', blurb:'One player draws a secret word live on everyone’s screen; the rest race to guess it. Quick guesses score big.',
    tags:['2–12 players', 'Draw & guess', 'Online'], art:() => SC.art()},
+  {id:'matinee', name:'Matinee', blurb:'Telugu cinema on cards. Name a film that has both your card and the one on screen, convince the table and empty your hand first.',
+   tags:['2–8 players', 'Telugu cinema', 'Online', 'Pass & play'], art:() => ENG.matinee.art()},
   {id:'tictactoe', name:'Tic Tac Toe', blurb:'X and O, three in a row. Bring the group: winner stays on and everyone else queues for a shot.',
    tags:['2–8 players', 'Winner stays on', 'Online', 'One device'], art:() => TTT.art()},
 ];
