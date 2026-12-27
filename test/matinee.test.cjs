@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const js = f => fs.readFileSync(path.join(__dirname, '..', 'public', 'js', f), 'utf8');
 const stub = `const store={get:(k,d)=>d,set(){}};const rid=n=>Math.random().toString(36).slice(2,2+n);const H={};const ENG={};`;
-const {MT} = new Function(js('dealmaker-rules.js') + stub + js('matinee-telugu.js') + js('matinee.js') + '\nreturn {MT};')();
+const {MT, MT_FILMS} = new Function(js('dealmaker-rules.js') + stub + js('matinee-telugu.js') + js('matinee.js') + '\nreturn {MT, MT_FILMS};')();
 const seats = n => Array.from({length:n}, (_, i) => ({id:'p' + i, name:'P' + i}));
 const ok = (s, pid, a) => assert.strictEqual(MT.apply(s, pid, a), undefined, JSON.stringify(a));
 const all = s => [...s.deck, ...s.pile, s.top, ...(s.claim ? [s.claim.card] : []), ...s.players.flatMap(p => p.hand)];
@@ -64,12 +64,26 @@ assert.strictEqual(MT.max, 8);
   const s = MT.newGame(seats(2), {cfg:{custom:['Goa trip', 'Big boss']}});
   assert.strictEqual(all(s).length, 122); assert.strictEqual(MT.card(s, 201).name, 'Big boss');
 }
-{ // the Telugu cinema deck: 108 different people, six reels of 18, every photo credited; specials can be left out
-  assert.strictEqual(new Set(MT.TEL.map(c => c.name)).size, 108);
-  const reels = {}; for (const c of MT.TEL){ reels[c.reelName] = (reels[c.reelName] || 0) + 1; assert(c.hex && c.ini); if (c.img) assert(c.img.startsWith('https://') && c.by && c.lic && c.file, c.name + ' needs a credit'); }
+{ // the Advanced Telugu cinema deck: 108 different people, six reels of 18, every photo credited; specials can be left out
+  assert.strictEqual(new Set(MT.TEL.map(c => c.name)).size, MT.TEL.length);
+  const reels = {}; for (const [i, c] of MT.TEL.entries()){ if (i < 108) reels[c.reelName] = (reels[c.reelName] || 0) + 1; assert(c.hex && c.ini); if (c.img) assert(c.img.startsWith('https://') && c.by && c.lic && c.file, c.name + ' needs a credit'); }
   assert.deepStrictEqual(Object.values(reels), [18, 18, 18, 18, 18, 18]);
   const s = MT.newGame(seats(8)); assert.strictEqual(all(s).length, 120); assert(s.top >= 300);
   assert.strictEqual(all(MT.newGame(seats(8), {cfg:{sp:0}})).length, 108);
+}
+{ // the Easy deck: only heroes, heroines, directors and a few music directors, each sharing listed films with at least 3 others
+  const E = MT.EASY.map(id => MT.TEL[id - 300]); assert(E.every(Boolean), 'every name in the film list has a card');
+  assert.strictEqual(new Set(MT.EASY).size, MT.EASY.length);
+  const n = r => E.filter(c => c.reelName === r).length;
+  assert.strictEqual(n('Hero') + n('Heroine') + n('Director') + n('Music'), E.length); assert(n('Music') <= 6 && n('Music') < n('Director'));
+  for (const id of MT.EASY) assert(MT.EASY.filter(x => x !== id && MT.linked(x, id)).length >= 3, MT.TEL[id - 300].name + ' needs more links');
+  assert(MT_FILMS.length > 60);
+  for (let k = 0; k < 300; k++){
+    const s = MT.newGame(seats(2 + k % 7), {cfg:{deck:2, sp:k % 2, hand:3 + k % 6}}), t = MT.card(s, s.top);
+    assert(t && !t.act); assert(s.deck.length >= 12); assert(s.players.every(p => p.hand.length >= 3));
+    if (s.players[0].hand.some(id => id >= 300)) assert(s.players[0].hand.some(id => MT.linked(id, s.top)), 'the first player has a match');
+  }
+  assert(MT.newGame(seats(8), {cfg:{deck:2, sp:0, hand:5}}).players.every(p => p.hand.length === 5), '8 players still get 5 cards');
 }
 // places shuffle every round: everyone stays, the order round the table changes, and nobody starts twice running
 for (let n = 2; n <= 8; n++){
@@ -85,7 +99,7 @@ for (let n = 2; n <= 8; n++){
 }
 let moves = 0;
 for (let g = 0; g < 400; g++){
-  const n = 2 + g % 7, s = MT.newGame(seats(n), {cfg:{hand:3 + g % 6, deck:g % 2, sp:g % 3 ? 1 : 0}}), size = all(s).length;
+  const n = 2 + g % 7, s = MT.newGame(seats(n), {cfg:{hand:3 + g % 6, deck:g % 3, sp:g % 4 ? 1 : 0}}), size = all(s).length;
   for (let k = 0; s.phase === 'play'; k++, moves++){
     assert(k < 20000, 'a game must end');
     const id = MT.needs(s)[0], p = s.players.find(q => q.id === id);

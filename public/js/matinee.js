@@ -27,10 +27,12 @@ const MT = (() => {
   };
   for (const act of Object.keys(SPECIAL)) for (let i = 0; i < 4; i++) DECK.push({...SPECIAL[act], act});
   const TEL_REELS = {Hero:'#b3264a', Heroine:'#8a3fa8', Comedy:'#c2562a', Character:'#1f7a6d', Music:'#26599c', Director:'#7a5a10'};
-  const TEL = MT_TELUGU.map(([reel, name, img, by, lic, file]) => ({name, reelName:reel, hex:TEL_REELS[reel], img, by, lic, file, ini:name.split(/[ .]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3)}));
+  const TEL = [...MT_TELUGU, ...MT_EASY_MORE].map(([reel, name, img, by, lic, file]) => ({name, reelName:reel, hex:TEL_REELS[reel], img, by, lic, file, ini:name.split(/[ .]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3)}));
   const TEL0 = 300, OWN = 200, VOTE_MS = 30000, OWN_MAX = 60;
-  const cfg = {deck:1, sp:1, hand:5, custom:store.get('mt-custom', [])};   // deck: 1 Telugu cinema, 0 film moments; sp: play with the special cards
-  const deckOf = c => [...(c.deck ? TEL.map((_, i) => TEL0 + i) : DECK.flatMap((x, i) => x.act ? [] : [i])), ...(c.sp ? DECK.flatMap((x, i) => x.act ? [i] : []) : []), ...(c.custom || []).map((_, i) => OWN + i)];
+  const cfg = {deck:1, sp:1, hand:5, custom:store.get('mt-custom', [])};   // deck: 2 Easy, 1 Advanced (both Telugu cinema), 0 film moments; sp: play with the special cards
+  const EASY = [...new Set(MT_FILMS.flat())].map(n => TEL0 + TEL.findIndex(c => c.name === n));
+  const deckOf = c => [...(c.deck === 2 ? EASY : c.deck ? MT_TELUGU.map((_, i) => TEL0 + i) : DECK.flatMap((x, i) => x.act ? [] : [i])), ...(c.sp ? DECK.flatMap((x, i) => x.act ? [i] : []) : []), ...(c.custom || []).map((_, i) => OWN + i)];
+  const linked = (a, b) => MT_FILMS.some(f => f.includes(TEL[a - TEL0]?.name) && f.includes(TEL[b - TEL0]?.name));
   const card = (s, id) => id >= TEL0 ? TEL[id - TEL0] : id >= OWN ? {icon:'⭐', name:s?.cfg?.custom?.[id - OWN] || 'Own card', own:true} : DECK[id];
   // The host's own cards: one per line or comma, 2–28 characters, no repeats, at most 60.
   const cleanCards = t => {
@@ -60,9 +62,11 @@ const MT = (() => {
     const s = {...extra, cfg:c, totals:{...(extra.totals || {})}, round:(extra.round || 0) + 1, phase:'play', step:'play', gid:rid(8), ack:extra.ack || {}, log:[], ln:0,
       players:seats.map(p => ({id:p.id, name:p.name, hand:[]})), deck:[], pile:[], used:[], claim:null, winner:null, gain:0, last:null};
     s.deck = shuffle(deckOf(c));
-    const n = Math.min(8, Math.max(3, c.hand || 5));
+    const n = Math.max(3, Math.min(8, c.hand || 5, Math.floor((s.deck.length - 13) / s.players.length)));   // a small deck deals fewer, so there's always something to draw
     for (let i = 0; i < n; i++) s.players.forEach(p => p.hand.push(s.deck.pop()));
-    s.top = fresh(s);
+    // Easy: the first card on screen shares a famous film with a card the first player holds.
+    const i = c.deck === 2 ? s.deck.findIndex(id => s.players[0].hand.some(h => h !== id && linked(h, id))) : -1;
+    s.top = i < 0 ? fresh(s) : s.deck.splice(i, 1)[0];
     s.turn = 0; s.first = s.players[0].id;
     log(s, `Round ${s.round}. ${s.round > 1 ? 'Places shuffled. ' : ''}On screen: ${card(s, s.top).name}. ${s.players[s.turn].name} starts`, 'turn');
     return s;
@@ -177,15 +181,18 @@ const MT = (() => {
       <li><b>Turned down</b><span>Your card comes back, you draw one more and your turn ends.</span></li>
       <li><b>One film, one use</b><span>A film that counted can’t be named again until the next round.</span></li>
       <li><b>Stuck?</b><span>Draw a card. That ends your turn.</span></li>
-      <li><b>Two decks</b><span>Telugu cinema: heroes, heroines, comedy, character actors, music and directors, all well known since 2000. Name a film both people worked on. Film moments: places, people, things, songs and twists. The host picks.</span></li>
+      <li><b>Easy</b><span>${EASY.length} Telugu cinema cards: only heroes, heroines, directors and a few music directors, picked because they share famous recent films. The first player always starts with a match.</span></li>
+      <li><b>Advanced</b><span>${MT_TELUGU.length} Telugu cinema cards: adds comedians, character actors, singers and more, all well known since 2000. In both, name a film the two people worked on.</span></li>
+      <li><b>Film moments</b><span>Any language: places, people, things, songs and twists. The host picks.</span></li>
       <li><b>Special cards</b><span>Houseful: the next player draws 2. Interval: the next player misses a turn. Reel Change: a new card goes on screen. They need no film, but you can’t finish on one. The host can leave them out.</span></li>
       <li><b>Scoring</b><span>The winner gets a point for every card left in the other hands.</span></li>
       <li><b>New places</b><span>Everyone’s place is shuffled for each new round, and a different player starts.</span></li>
       <li><b>Your own cards</b><span>The host can add up to ${OWN_MAX} of the group’s own cards before the game, such as favourite actors, directors or places.</span></li>
     </ul><details class="mt-credits"><summary>Photo credits</summary><p>From Wikimedia Commons, cropped to fit the cards.</p><ul>${TEL.filter(c => c.img).map(c => `<li><a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.file)}" target="_blank" rel="noopener">${esc(c.name)}</a>: ${esc(c.by)}, ${esc(c.lic)}</li>`).join('')}</ul></details><div class="acts"><button class="btn gold" data-do="closemodal">Got it</button></div>`);
-  const deckName = c => c.deck ? 'Telugu cinema' : 'Film moments';
-  const options = (c, id) => `<div class="field"><label>Deck</label><div class="row">${[1, 0].map(v => `<button class="btn small ${v === +!!c.deck ? 'gold' : ''}" data-do="mtset" data-k="deck" data-v="${v}" aria-pressed="${v === +!!c.deck}">${deckName({deck:v})}</button>`).join('')}
-      <button class="btn small" data-do="mtset" data-k="sp" data-v="${c.sp ? 0 : 1}" aria-pressed="${!!c.sp}">Special cards: ${c.sp ? 'on' : 'off'}</button></div></div>
+  const VERSIONS = {2:['Easy', 'Heroes, heroines, directors and a few music directors from famous recent Telugu films.'], 1:['Advanced', 'All of Telugu cinema since 2000, with comedians, character actors and singers too.'], 0:['Film moments', 'Places, people, things, songs and twists. Any language.']};
+  const ver = c => VERSIONS[c.deck] ? +c.deck : 1;
+  const options = (c, id) => `<div class="field"><label>Version</label><div class="row">${[2, 1, 0].map(v => `<button class="btn small ${v === ver(c) ? 'gold' : ''}" data-do="mtset" data-k="deck" data-v="${v}" aria-pressed="${v === ver(c)}">${VERSIONS[v][0]}</button>`).join('')}</div><span class="muted">${VERSIONS[ver(c)][1]}</span>
+      <div class="row"><button class="btn small" data-do="mtset" data-k="sp" data-v="${c.sp ? 0 : 1}" aria-pressed="${!!c.sp}">Special cards: ${c.sp ? 'on' : 'off'}</button></div></div>
     <div class="field"><label for="${id}-hand">Cards each</label><div class="row">${capInput(id + '-hand', 'hand', c.hand ?? cfg.hand, [4, 5, 6, 7], 3, 8)}<span class="muted">3 to 8</span></div></div>
     <div class="field"><label for="${id}-cards">Your own cards (optional)</label><textarea id="${id}-cards" data-mtcards rows="2" maxlength="2000" placeholder="Favourite actors, directors, places… separate with commas">${esc((c.custom || []).join(', '))}</textarea>
     <span class="muted">${(c.custom || []).length} of ${OWN_MAX} added · ${deckOf(c).length} cards in all</span></div>`;
@@ -200,7 +207,7 @@ const MT = (() => {
           <div class="eyebrow">Name that film</div>
           <h1>Mati<em>nee</em></h1>
           <p>A hero on screen, a music director in your hand. Which film has both? Name one, convince the table and empty your hand first.</p>
-          <div class="facts"><span class="fact"><b>2–8</b> players</span><span class="fact"><b>${deckOf(cfg).length}</b> cards</span><span class="fact"><b>Telugu cinema</b> deck</span><span class="fact">Add your own cards</span></div>
+          <div class="facts"><span class="fact"><b>2–8</b> players</span><span class="fact"><b>${deckOf(cfg).length}</b> cards</span><span class="fact"><b>Easy</b> and <b>Advanced</b></span><span class="fact">Add your own cards</span></div>
         </div>
         <div class="fan" aria-hidden="true">${art()}</div>
       </section>
@@ -248,7 +255,7 @@ const MT = (() => {
       <header class="top">
         <div class="brand">Mati<em>nee</em></div>
         <div class="turn">${avatar(s, cur, 'sm')}<span><b>${cur.id === me ? 'Your' : esc(cur.name) + '’s'}</b> turn</span></div>
-        <span class="sync">Round ${s.round}</span>
+        <span class="sync">Round ${s.round} · ${VERSIONS[ver(s.cfg)][0]}</span>
         <div class="tools">${s.code ? `<span class="codechip">${esc(s.code)}</span>` : ''}<button class="tool" data-do="rules">Rules</button><button class="tool" data-do="mute">${muted ? 'Sound off' : 'Sound on'}</button><button class="tool" data-do="leave">Leave</button></div>
       </header>
       <section class="mt-seats">${others.map(p => `<div class="mt-seat ${p === cur && s.phase === 'play' ? 'up' : ''}" data-pid="${esc(p.id)}">${avatar(s, p)}<div><b>${esc(p.name)}</b><small><span class="dot ${!on || on.has(p.id) ? 'on' : ''}"></span>${p.hand.length} card${p.hand.length === 1 ? '' : 's'} · ${s.totals[p.id] || 0} pts</small></div></div>`).join('')}</section>
@@ -297,7 +304,7 @@ const MT = (() => {
     mtplay:playSel,
     mtdraw:() => send({t:'draw'}),
     mtset:d => {
-      const k = d.k === 'sp' ? 'sp' : 'deck'; cfg[k] = +d.v ? 1 : 0; store.set(`cap-matinee-${k}`, cfg[k]);
+      const k = d.k === 'sp' ? 'sp' : 'deck'; cfg[k] = k === 'sp' ? +d.v ? 1 : 0 : ver({deck:+d.v}); store.set(`cap-matinee-${k}`, cfg[k]);
       if (mode === 'host' && G?.phase === 'lobby'){ G.cfg = {...G.cfg, [k]:cfg[k]}; G.v++; persist(); }
       render();
     },
@@ -323,7 +330,7 @@ const MT = (() => {
     });
   }
   const late = {unit:'points', why:'a fresh start', score:() => 0};
-  return {name:'Matinee', min:2, max:8, cfg, late, carry, timeout, tick, onEvents, newGame, apply, needs, home, view, rules, art, backHTML, dealFrom:'#deck .mt-card', DECK, TEL, card, cleanCards,
-    lobby:(s, host) => host ? options(s.cfg || cfg, 'mtl') : `<p class="muted">${deckName(s.cfg || cfg)} deck · ${s.cfg?.hand ?? cfg.hand} cards each${s.cfg?.custom?.length ? ` · plus ${s.cfg.custom.length} of the host’s own cards` : ''}</p>`};
+  return {name:'Matinee', min:2, max:8, cfg, late, carry, timeout, tick, onEvents, newGame, apply, needs, home, view, rules, art, backHTML, dealFrom:'#deck .mt-card', DECK, TEL, EASY, linked, card, cleanCards,
+    lobby:(s, host) => host ? options(s.cfg || cfg, 'mtl') : `<p class="muted">${VERSIONS[ver(s.cfg || cfg)][0]} version · ${s.cfg?.hand ?? cfg.hand} cards each${s.cfg?.custom?.length ? ` · plus ${s.cfg.custom.length} of the host’s own cards` : ''}</p>`};
 })();
 ENG.matinee = MT;

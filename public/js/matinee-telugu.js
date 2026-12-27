@@ -112,3 +112,94 @@ const MT_TELUGU = [
   ["Director","Prashanth Neel","https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Prashanth_Neel_in_2022.jpg/330px-Prashanth_Neel_in_2022.jpg","Sriram Narasimhan","CC BY-SA 3.0","Prashanth_Neel_in_2022.jpg"],
   ["Director","Nag Ashwin","https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Nag_Ashwin_by_Gage_Skidmore.jpg/330px-Nag_Ashwin_by_Gage_Skidmore.jpg","Gage Skidmore","CC BY-SA 3.0","Nag_Ashwin_by_Gage_Skidmore.jpg"],
 ];
+
+// The Easy version: heroes, heroines, directors and a few music directors who share famous, mostly recent films.
+// People who are only in the Easy deck; everyone else in it comes from the list above.
+const MT_EASY_MORE = [
+  ["Hero","Varun Tej","https://upload.wikimedia.org/wikipedia/commons/e/e0/Varun_Tej_snapped_promoting_Operation-Valentine.jpg","Bollywood Hungama","CC BY 3.0","Varun_Tej_snapped_promoting_Operation-Valentine.jpg"],
+  ["Hero","Dulquer Salmaan","https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Dulquer_promoting_Zoya_Factor_cropped.jpg/330px-Dulquer_promoting_Zoya_Factor_cropped.jpg","Bollywood Hungama","CC BY 3.0","Dulquer_promoting_Zoya_Factor_cropped.jpg"],
+  ["Heroine","Mrunal Thakur","https://upload.wikimedia.org/wikipedia/commons/d/d1/Mrunal_Thakur_snapped_at_the_grand_celebration_of_Maddock_Films%E2%80%99_remarkable_journey_in_cinema_%28cropped%29.jpg","Bollywood Hungama","CC BY 3.0","Mrunal_Thakur_snapped_at_the_grand_celebration_of_Maddock_Films’_remarkable_journey_in_cinema_(cropped).jpg"],
+  ["Heroine","Krithi Shetty","https://upload.wikimedia.org/wikipedia/commons/f/fa/Krithi_Shetty_in_2024_%28cropped%29.jpg","Bollywood Hungama","CC BY 3.0","Krithi_Shetty_in_2024_(cropped).jpg"],
+  ["Heroine","Kiara Advani","https://upload.wikimedia.org/wikipedia/commons/8/82/Kiara_Advani_snapped_at_Parachute_launch_event_%285%29_%28cropped%29.jpg","Bollywood Hungama","CC BY 3.0","Kiara_Advani_snapped_at_Parachute_launch_event_(5)_(cropped).jpg"],
+  ["Heroine","Meenakshi Chaudhary","https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Meenakshi_in_an_interview.png/330px-Meenakshi_in_an_interview.png","https://www.youtube.com/@CineHome","CC BY 3.0","Meenakshi_in_an_interview.png"],
+  ["Director","Parasuram"],
+  ["Director","Gowtam Tinnanuri"],
+  ["Director","Gopichand Malineni"],
+  ["Director","Bobby Kolli","https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Kolli_Bobby.jpg/330px-Kolli_Bobby.jpg","BubbleWombleBee12","CC BY-SA 4.0","Kolli_Bobby.jpg"],
+  ["Music","Gopi Sundar"],
+];
+// "Film = people on Easy cards who worked on it". Everyone named here is in the Easy deck, so adding a film (or a person) is one line.
+// The table can still name any film; this only picks the deck and gives the first player a card that matches.
+const MT_FILMS = `
+RRR = Ram Charan, Jr NTR, S. S. Rajamouli, M. M. Keeravani
+Baahubali: The Beginning = Prabhas, Rana Daggubati, Anushka Shetty, Tamannaah, S. S. Rajamouli, M. M. Keeravani
+Pushpa: The Rise = Allu Arjun, Rashmika Mandanna, Samantha, Sukumar, Devi Sri Prasad
+Pushpa 2: The Rule = Allu Arjun, Rashmika Mandanna, Sreeleela, Sukumar, Devi Sri Prasad
+Ala Vaikunthapurramuloo = Allu Arjun, Pooja Hegde, Trivikram Srinivas, Thaman S
+Guntur Kaaram = Mahesh Babu, Sreeleela, Meenakshi Chaudhary, Trivikram Srinivas, Thaman S
+Sarkaru Vaari Paata = Mahesh Babu, Keerthy Suresh, Parasuram, Thaman S
+Sarileru Neekevvaru = Mahesh Babu, Rashmika Mandanna, Anil Ravipudi, Devi Sri Prasad
+Maharshi = Mahesh Babu, Pooja Hegde, Vamshi Paidipally, Devi Sri Prasad
+Bharat Ane Nenu = Mahesh Babu, Kiara Advani, Koratala Siva, Devi Sri Prasad
+Srimanthudu = Mahesh Babu, Shruti Haasan, Koratala Siva, Devi Sri Prasad
+Rangasthalam = Ram Charan, Samantha, Sukumar, Devi Sri Prasad
+Game Changer = Ram Charan, Kiara Advani, Thaman S
+Dhruva = Ram Charan, Rakul Preet Singh, Surender Reddy
+Devara: Part 1 = Jr NTR, Koratala Siva, Anirudh Ravichander
+Aravinda Sametha Veera Raghava = Jr NTR, Pooja Hegde, Trivikram Srinivas, Thaman S
+Janatha Garage = Jr NTR, Samantha, Nithya Menen, Koratala Siva, Devi Sri Prasad
+Temper = Jr NTR, Kajal Aggarwal, Puri Jagannadh
+Nannaku Prematho = Jr NTR, Rakul Preet Singh, Sukumar, Devi Sri Prasad
+Salaar: Part 1 – Ceasefire = Prabhas, Shruti Haasan
+Kalki 2898 AD = Prabhas, Nag Ashwin
+Radhe Shyam = Prabhas, Pooja Hegde
+Geetha Govindam = Vijay Deverakonda, Rashmika Mandanna, Parasuram, Gopi Sundar
+Dear Comrade = Vijay Deverakonda, Rashmika Mandanna
+Kushi = Vijay Deverakonda, Samantha
+Liger = Vijay Deverakonda, Puri Jagannadh
+Kingdom = Vijay Deverakonda, Gowtam Tinnanuri, Anirudh Ravichander
+Mahanati = Keerthy Suresh, Samantha, Dulquer Salmaan, Vijay Deverakonda, Nag Ashwin, Mickey J. Meyer
+Sita Ramam = Dulquer Salmaan, Mrunal Thakur, Rashmika Mandanna
+Lucky Baskhar = Dulquer Salmaan, Meenakshi Chaudhary
+Jersey = Nani, Gowtam Tinnanuri, Anirudh Ravichander
+Shyam Singha Roy = Nani, Sai Pallavi, Krithi Shetty, Mickey J. Meyer
+Middle Class Abbayi = Nani, Sai Pallavi, Devi Sri Prasad
+Dasara = Nani, Keerthy Suresh
+Hi Nanna = Nani, Mrunal Thakur
+Nenu Local = Nani, Keerthy Suresh, Devi Sri Prasad
+Eega = Nani, Samantha, S. S. Rajamouli, M. M. Keeravani
+Fidaa = Varun Tej, Sai Pallavi, Sekhar Kammula
+Love Story = Naga Chaitanya, Sai Pallavi, Sekhar Kammula
+Thandel = Naga Chaitanya, Sai Pallavi, Devi Sri Prasad
+Majili = Naga Chaitanya, Samantha, Gopi Sundar
+Manam = Nagarjuna, Naga Chaitanya, Samantha
+Kuberaa = Nagarjuna, Rashmika Mandanna, Sekhar Kammula, Devi Sri Prasad
+Bangarraju = Nagarjuna, Naga Chaitanya, Krithi Shetty
+Oopiri = Nagarjuna, Tamannaah, Vamshi Paidipally, Gopi Sundar
+Akhanda = Balakrishna, Boyapati Srinu, Thaman S
+Bhagavanth Kesari = Balakrishna, Kajal Aggarwal, Sreeleela, Anil Ravipudi, Thaman S
+Veera Simha Reddy = Balakrishna, Shruti Haasan, Gopichand Malineni, Thaman S
+Daaku Maharaaj = Balakrishna, Bobby Kolli, Thaman S
+Waltair Veerayya = Chiranjeevi, Ravi Teja, Shruti Haasan, Bobby Kolli, Devi Sri Prasad
+Krack = Ravi Teja, Shruti Haasan, Gopichand Malineni, Thaman S
+Dhamaka = Ravi Teja, Sreeleela
+Khaidi No. 150 = Chiranjeevi, Kajal Aggarwal, Devi Sri Prasad
+Sye Raa Narasimha Reddy = Chiranjeevi, Nayanthara, Tamannaah, Anushka Shetty, Surender Reddy
+Godfather = Chiranjeevi, Nayanthara, Puri Jagannadh, Thaman S
+F2: Fun and Frustration = Venkatesh, Varun Tej, Tamannaah, Anil Ravipudi, Devi Sri Prasad
+Sankranthiki Vasthunam = Venkatesh, Meenakshi Chaudhary, Anil Ravipudi
+Vakeel Saab = Pawan Kalyan, Shruti Haasan, Thaman S
+Bheemla Nayak = Pawan Kalyan, Rana Daggubati, Nithya Menen, Thaman S
+Attarintiki Daredi = Pawan Kalyan, Samantha, Trivikram Srinivas, Devi Sri Prasad
+Gabbar Singh = Pawan Kalyan, Shruti Haasan, Harish Shankar, Devi Sri Prasad
+A Aa = Nithiin, Samantha, Trivikram Srinivas, Mickey J. Meyer
+Bheeshma = Nithiin, Rashmika Mandanna
+ISmart Shankar = Ram Pothineni, Puri Jagannadh
+Skanda = Ram Pothineni, Sreeleela, Boyapati Srinu, Thaman S
+The Warriorr = Ram Pothineni, Krithi Shetty, Devi Sri Prasad
+Race Gurram = Allu Arjun, Shruti Haasan, Surender Reddy, Thaman S
+S/O Satyamurthy = Allu Arjun, Samantha, Nithya Menen, Trivikram Srinivas, Devi Sri Prasad
+Sarrainodu = Allu Arjun, Rakul Preet Singh, Boyapati Srinu, Thaman S
+Duvvada Jagannadham = Allu Arjun, Pooja Hegde, Harish Shankar, Devi Sri Prasad
+Gaddalakonda Ganesh = Varun Tej, Pooja Hegde, Harish Shankar, Mickey J. Meyer
+`.trim().split('\n').map(l => l.split(' = ')[1].split(', '));
