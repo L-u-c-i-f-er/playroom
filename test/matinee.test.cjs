@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const js = f => fs.readFileSync(path.join(__dirname, '..', 'public', 'js', f), 'utf8');
 const stub = `const store={get:(k,d)=>d,set(){}};const rid=n=>Math.random().toString(36).slice(2,2+n);const H={};const ENG={};`;
-const {MT, MT_FILMS} = new Function(js('dealmaker-rules.js') + stub + js('matinee-telugu.js') + js('matinee.js') + '\nreturn {MT, MT_FILMS};')();
+const {MT, MT_FILMS, MT_EASY_FILMS} = new Function(js('dealmaker-rules.js') + stub + js('matinee-telugu.js') + js('matinee.js') + '\nreturn {MT, MT_FILMS, MT_EASY_FILMS};')();
 const seats = n => Array.from({length:n}, (_, i) => ({id:'p' + i, name:'P' + i}));
 const ok = (s, pid, a) => assert.strictEqual(MT.apply(s, pid, a), undefined, JSON.stringify(a));
 const all = s => [...s.deck, ...s.pile, s.top, ...(s.claim ? [s.claim.card] : []), ...s.players.flatMap(p => p.hand)];
@@ -71,19 +71,26 @@ assert.strictEqual(MT.max, 8);
   const s = MT.newGame(seats(8)); assert.strictEqual(all(s).length, 120); assert(s.top >= 300);
   assert.strictEqual(all(MT.newGame(seats(8), {cfg:{sp:0}})).length, 108);
 }
-{ // the Easy deck: only heroes, heroines, directors and a few music directors, each sharing listed films with at least 3 others
-  const E = MT.EASY.map(id => MT.TEL[id - 300]); assert(E.every(Boolean), 'every name in the film list has a card');
-  assert.strictEqual(new Set(MT.EASY).size, MT.EASY.length);
+{ // the Medium deck: heroes, heroines, directors and a few music directors, each sharing listed films with at least 3 others
+  const E = MT.MEDIUM.map(id => MT.TEL[id - 300]); assert(E.every(Boolean), 'every name in the film list has a card');
+  assert.strictEqual(new Set(MT.MEDIUM).size, MT.MEDIUM.length);
   const n = r => E.filter(c => c.reelName === r).length;
   assert.strictEqual(n('Hero') + n('Heroine') + n('Director') + n('Music'), E.length); assert(n('Music') <= 6 && n('Music') < n('Director'));
-  for (const id of MT.EASY) assert(MT.EASY.filter(x => x !== id && MT.linked(x, id)).length >= 3, MT.TEL[id - 300].name + ' needs more links');
+  for (const id of MT.MEDIUM) assert(MT.MEDIUM.filter(x => x !== id && MT.linked(x, id)).length >= 3, MT.TEL[id - 300].name + ' needs more links');
   assert(MT_FILMS.length > 60);
-  for (let k = 0; k < 300; k++){
-    const s = MT.newGame(seats(2 + k % 7), {cfg:{deck:2, sp:k % 2, hand:3 + k % 6}}), t = MT.card(s, s.top);
+  for (let k = 0; k < 600; k++){
+    const s = MT.newGame(seats(2 + k % 7), {cfg:{deck:k < 300 ? 2 : 3, sp:k % 2, hand:3 + k % 6}}), t = MT.card(s, s.top);
     assert(t && !t.act); assert(s.deck.length >= 12); assert(s.players.every(p => p.hand.length >= 3));
     if (s.players[0].hand.some(id => id >= 300)) assert(s.players[0].hand.some(id => MT.linked(id, s.top)), 'the first player has a match');
   }
-  assert(MT.newGame(seats(8), {cfg:{deck:2, sp:0, hand:5}}).players.every(p => p.hand.length === 5), '8 players still get 5 cards');
+  for (const deck of [2, 3]) assert(MT.newGame(seats(8), {cfg:{deck, sp:0, hand:5}}).players.every(p => p.hand.length === 5), '8 players still get 5 cards');
+}
+{ // the Easy deck: only heroes and heroines, each sharing listed films with at least 2 others
+  const E = MT.EASY.map(id => MT.TEL[id - 300]); assert(E.every(c => c && ['Hero', 'Heroine'].includes(c.reelName)));
+  assert(MT_EASY_FILMS.flat().every(n => E.some(c => c.name === n)), 'every name in the extra film list is a hero or heroine with a card');
+  assert.strictEqual(new Set(MT.EASY).size, MT.EASY.length); assert(MT.EASY.length >= 53);
+  for (const id of MT.EASY) assert(MT.EASY.filter(x => x !== id && MT.linked(x, id)).length >= 2, MT.TEL[id - 300].name + ' needs more links');
+  assert(all(MT.newGame(seats(8), {cfg:{deck:3, sp:0}})).every(id => MT.EASY.includes(id)));
 }
 // places shuffle every round: everyone stays, the order round the table changes, and nobody starts twice running
 for (let n = 2; n <= 8; n++){
@@ -99,7 +106,7 @@ for (let n = 2; n <= 8; n++){
 }
 let moves = 0;
 for (let g = 0; g < 400; g++){
-  const n = 2 + g % 7, s = MT.newGame(seats(n), {cfg:{hand:3 + g % 6, deck:g % 3, sp:g % 4 ? 1 : 0}}), size = all(s).length;
+  const n = 2 + g % 7, s = MT.newGame(seats(n), {cfg:{hand:3 + g % 6, deck:g % 4, sp:g % 5 ? 1 : 0}}), size = all(s).length;
   for (let k = 0; s.phase === 'play'; k++, moves++){
     assert(k < 20000, 'a game must end');
     const id = MT.needs(s)[0], p = s.players.find(q => q.id === id);

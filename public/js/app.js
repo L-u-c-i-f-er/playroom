@@ -1224,7 +1224,7 @@ function hostTick(){
     const name = String(pr.name || 'Player').slice(0, 18);
     if (G.phase === 'lobby'){
       const seat = P(G, pr.pid);
-      if (!seat && pr.join === G.code && G.players.length < ENG[GID].max && !(G.kicked || []).includes(pr.pid)){ G.players.push({id:pr.pid, name}); changed = true; }
+      if (!seat && pr.join === G.code && G.players.length < ENG[GID].max && !(G.kicked || []).includes(pr.pid)){ G.players.push({id:pr.pid, name}); if (ENG[GID].mix) shuffle(G.players); changed = true; }   // mix: a new player gets a random place, not the last one
       else if (seat && seat.name !== name){ seat.name = name; changed = true; }
       if (seat && pr.said && G.pay?.on && !G.pay.said?.[pr.pid]){ G.pay = {...G.pay, said:{...(G.pay.said || {}), [pr.pid]:true}}; changed = true; }
     }

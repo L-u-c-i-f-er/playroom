@@ -29,10 +29,11 @@ const MT = (() => {
   const TEL_REELS = {Hero:'#b3264a', Heroine:'#8a3fa8', Comedy:'#c2562a', Character:'#1f7a6d', Music:'#26599c', Director:'#7a5a10'};
   const TEL = [...MT_TELUGU, ...MT_EASY_MORE].map(([reel, name, img, by, lic, file]) => ({name, reelName:reel, hex:TEL_REELS[reel], img, by, lic, file, ini:name.split(/[ .]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3)}));
   const TEL0 = 300, OWN = 200, VOTE_MS = 30000, OWN_MAX = 60;
-  const cfg = {deck:1, sp:1, hand:5, custom:store.get('mt-custom', [])};   // deck: 2 Easy, 1 Advanced (both Telugu cinema), 0 film moments; sp: play with the special cards
-  const EASY = [...new Set(MT_FILMS.flat())].map(n => TEL0 + TEL.findIndex(c => c.name === n));
-  const deckOf = c => [...(c.deck === 2 ? EASY : c.deck ? MT_TELUGU.map((_, i) => TEL0 + i) : DECK.flatMap((x, i) => x.act ? [] : [i])), ...(c.sp ? DECK.flatMap((x, i) => x.act ? [i] : []) : []), ...(c.custom || []).map((_, i) => OWN + i)];
-  const linked = (a, b) => MT_FILMS.some(f => f.includes(TEL[a - TEL0]?.name) && f.includes(TEL[b - TEL0]?.name));
+  const cfg = {deck:1, sp:1, hand:5, custom:store.get('mt-custom', [])};   // deck: 3 Easy, 2 Medium, 1 Advanced (all Telugu cinema), 0 film moments; sp: play with the special cards
+  const idsIn = films => [...new Set(films.flat())].map(n => TEL0 + TEL.findIndex(c => c.name === n));
+  const FILMS = [...MT_FILMS, ...MT_EASY_FILMS], MEDIUM = idsIn(MT_FILMS), EASY = idsIn(FILMS).filter(id => /^Hero/.test(TEL[id - TEL0]?.reelName));   // Hero and Heroine
+  const deckOf = c => [...(c.deck === 3 ? EASY : c.deck === 2 ? MEDIUM : c.deck ? MT_TELUGU.map((_, i) => TEL0 + i) : DECK.flatMap((x, i) => x.act ? [] : [i])), ...(c.sp ? DECK.flatMap((x, i) => x.act ? [i] : []) : []), ...(c.custom || []).map((_, i) => OWN + i)];
+  const linked = (a, b) => FILMS.some(f => f.includes(TEL[a - TEL0]?.name) && f.includes(TEL[b - TEL0]?.name));
   const card = (s, id) => id >= TEL0 ? TEL[id - TEL0] : id >= OWN ? {icon:'⭐', name:s?.cfg?.custom?.[id - OWN] || 'Own card', own:true} : DECK[id];
   // The host's own cards: one per line or comma, 2–28 characters, no repeats, at most 60.
   const cleanCards = t => {
@@ -64,8 +65,8 @@ const MT = (() => {
     s.deck = shuffle(deckOf(c));
     const n = Math.max(3, Math.min(8, c.hand || 5, Math.floor((s.deck.length - 13) / s.players.length)));   // a small deck deals fewer, so there's always something to draw
     for (let i = 0; i < n; i++) s.players.forEach(p => p.hand.push(s.deck.pop()));
-    // Easy: the first card on screen shares a famous film with a card the first player holds.
-    const i = c.deck === 2 ? s.deck.findIndex(id => s.players[0].hand.some(h => h !== id && linked(h, id))) : -1;
+    // Easy and Medium: the first card on screen shares a famous film with a card the first player holds.
+    const i = c.deck >= 2 ? s.deck.findIndex(id => s.players[0].hand.some(h => h !== id && linked(h, id))) : -1;
     s.top = i < 0 ? fresh(s) : s.deck.splice(i, 1)[0];
     s.turn = 0; s.first = s.players[0].id;
     log(s, `Round ${s.round}. ${s.round > 1 ? 'Places shuffled. ' : ''}On screen: ${card(s, s.top).name}. ${s.players[s.turn].name} starts`, 'turn');
@@ -181,17 +182,18 @@ const MT = (() => {
       <li><b>Turned down</b><span>Your card comes back, you draw one more and your turn ends.</span></li>
       <li><b>One film, one use</b><span>A film that counted can’t be named again until the next round.</span></li>
       <li><b>Stuck?</b><span>Draw a card. That ends your turn.</span></li>
-      <li><b>Easy</b><span>${EASY.length} Telugu cinema cards: only heroes, heroines, directors and a few music directors, picked because they share famous recent films. The first player always starts with a match.</span></li>
-      <li><b>Advanced</b><span>${MT_TELUGU.length} Telugu cinema cards: adds comedians, character actors, singers and more, all well known since 2000. In both, name a film the two people worked on.</span></li>
+      <li><b>Easy</b><span>${EASY.length} Telugu cinema cards: only heroes and heroines who share famous films. The first player always starts with a match.</span></li>
+      <li><b>Medium</b><span>${MEDIUM.length} Telugu cinema cards: heroes, heroines, directors and a few music directors from famous recent films. The first player starts with a match here too.</span></li>
+      <li><b>Advanced</b><span>${MT_TELUGU.length} Telugu cinema cards: adds comedians, character actors, singers and more, all well known since 2000. In all three, name a film the two people worked on.</span></li>
       <li><b>Film moments</b><span>Any language: places, people, things, songs and twists. The host picks.</span></li>
       <li><b>Special cards</b><span>Houseful: the next player draws 2. Interval: the next player misses a turn. Reel Change: a new card goes on screen. They need no film, but you can’t finish on one. The host can leave them out.</span></li>
       <li><b>Scoring</b><span>The winner gets a point for every card left in the other hands.</span></li>
-      <li><b>New places</b><span>Everyone’s place is shuffled for each new round, and a different player starts.</span></li>
+      <li><b>New places</b><span>Places are shuffled as players join and again for each new round, and a different player starts.</span></li>
       <li><b>Your own cards</b><span>The host can add up to ${OWN_MAX} of the group’s own cards before the game, such as favourite actors, directors or places.</span></li>
     </ul><details class="mt-credits"><summary>Photo credits</summary><p>From Wikimedia Commons, cropped to fit the cards.</p><ul>${TEL.filter(c => c.img).map(c => `<li><a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.file)}" target="_blank" rel="noopener">${esc(c.name)}</a>: ${esc(c.by)}, ${esc(c.lic)}</li>`).join('')}</ul></details><div class="acts"><button class="btn gold" data-do="closemodal">Got it</button></div>`);
-  const VERSIONS = {2:['Easy', 'Heroes, heroines, directors and a few music directors from famous recent Telugu films.'], 1:['Advanced', 'All of Telugu cinema since 2000, with comedians, character actors and singers too.'], 0:['Film moments', 'Places, people, things, songs and twists. Any language.']};
+  const VERSIONS = {3:['Easy', 'Only heroes and heroines who share famous Telugu films.'], 2:['Medium', 'Heroes, heroines, directors and a few music directors from famous recent Telugu films.'], 1:['Advanced', 'All of Telugu cinema since 2000, with comedians, character actors and singers too.'], 0:['Film moments', 'Places, people, things, songs and twists. Any language.']};
   const ver = c => VERSIONS[c.deck] ? +c.deck : 1;
-  const options = (c, id) => `<div class="field"><label>Version</label><div class="row">${[2, 1, 0].map(v => `<button class="btn small ${v === ver(c) ? 'gold' : ''}" data-do="mtset" data-k="deck" data-v="${v}" aria-pressed="${v === ver(c)}">${VERSIONS[v][0]}</button>`).join('')}</div><span class="muted">${VERSIONS[ver(c)][1]}</span>
+  const options = (c, id) => `<div class="field"><label>Version</label><div class="row">${[3, 2, 1, 0].map(v => `<button class="btn small ${v === ver(c) ? 'gold' : ''}" data-do="mtset" data-k="deck" data-v="${v}" aria-pressed="${v === ver(c)}">${VERSIONS[v][0]}</button>`).join('')}</div><span class="muted">${VERSIONS[ver(c)][1]}</span>
       <div class="row"><button class="btn small" data-do="mtset" data-k="sp" data-v="${c.sp ? 0 : 1}" aria-pressed="${!!c.sp}">Special cards: ${c.sp ? 'on' : 'off'}</button></div></div>
     <div class="field"><label for="${id}-hand">Cards each</label><div class="row">${capInput(id + '-hand', 'hand', c.hand ?? cfg.hand, [4, 5, 6, 7], 3, 8)}<span class="muted">3 to 8</span></div></div>
     <div class="field"><label for="${id}-cards">Your own cards (optional)</label><textarea id="${id}-cards" data-mtcards rows="2" maxlength="2000" placeholder="Favourite actors, directors, places… separate with commas">${esc((c.custom || []).join(', '))}</textarea>
@@ -207,7 +209,7 @@ const MT = (() => {
           <div class="eyebrow">Name that film</div>
           <h1>Mati<em>nee</em></h1>
           <p>A hero on screen, a music director in your hand. Which film has both? Name one, convince the table and empty your hand first.</p>
-          <div class="facts"><span class="fact"><b>2–8</b> players</span><span class="fact"><b>${deckOf(cfg).length}</b> cards</span><span class="fact"><b>Easy</b> and <b>Advanced</b></span><span class="fact">Add your own cards</span></div>
+          <div class="facts"><span class="fact"><b>2–8</b> players</span><span class="fact"><b>${deckOf(cfg).length}</b> cards</span><span class="fact"><b>Easy</b>, <b>Medium</b> or <b>Advanced</b></span><span class="fact">Add your own cards</span></div>
         </div>
         <div class="fan" aria-hidden="true">${art()}</div>
       </section>
@@ -308,6 +310,7 @@ const MT = (() => {
       if (mode === 'host' && G?.phase === 'lobby'){ G.cfg = {...G.cfg, [k]:cfg[k]}; G.v++; persist(); }
       render();
     },
+    mtmix:() => { if (mode !== 'host' || G?.phase !== 'lobby') return; const was = G.players.map(p => p.id).join(); do shuffle(G.players); while (G.players.length > 1 && G.players.map(p => p.id).join() === was); G.v++; persist(); render(); },
     mtvote:d => send({t:'vote', yes:!!d.yes}),
     mttable:d => send({t:'table', yes:!!d.yes}),
     mtused:() => { ui.mtused = !ui.mtused; },   // the browser opens it; this only remembers it for the next redraw
@@ -330,7 +333,7 @@ const MT = (() => {
     });
   }
   const late = {unit:'points', why:'a fresh start', score:() => 0};
-  return {name:'Matinee', min:2, max:8, cfg, late, carry, timeout, tick, onEvents, newGame, apply, needs, home, view, rules, art, backHTML, dealFrom:'#deck .mt-card', DECK, TEL, EASY, linked, card, cleanCards,
-    lobby:(s, host) => host ? options(s.cfg || cfg, 'mtl') : `<p class="muted">${VERSIONS[ver(s.cfg || cfg)][0]} version · ${s.cfg?.hand ?? cfg.hand} cards each${s.cfg?.custom?.length ? ` · plus ${s.cfg.custom.length} of the host’s own cards` : ''}</p>`};
+  return {name:'Matinee', min:2, max:8, cfg, late, carry, timeout, tick, onEvents, newGame, apply, needs, home, view, rules, art, backHTML, dealFrom:'#deck .mt-card', DECK, TEL, EASY, MEDIUM, linked, mix:true, card, cleanCards,
+    lobby:(s, host) => host ? `<div class="row"><span class="muted grow">Places shuffle when someone joins</span><button class="btn small" data-do="mtmix" ${s.players.length < 2 ? 'disabled' : ''}>Shuffle places</button></div>${options(s.cfg || cfg, 'mtl')}` : `<p class="muted">${VERSIONS[ver(s.cfg || cfg)][0]} version · ${s.cfg?.hand ?? cfg.hand} cards each${s.cfg?.custom?.length ? ` · plus ${s.cfg.custom.length} of the host’s own cards` : ''}</p>`};
 })();
 ENG.matinee = MT;

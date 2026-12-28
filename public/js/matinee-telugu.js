@@ -113,8 +113,8 @@ const MT_TELUGU = [
   ["Director","Nag Ashwin","https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Nag_Ashwin_by_Gage_Skidmore.jpg/330px-Nag_Ashwin_by_Gage_Skidmore.jpg","Gage Skidmore","CC BY-SA 3.0","Nag_Ashwin_by_Gage_Skidmore.jpg"],
 ];
 
-// The Easy version: heroes, heroines, directors and a few music directors who share famous, mostly recent films.
-// People who are only in the Easy deck; everyone else in it comes from the list above.
+// Easy has only heroes and heroines. Medium adds directors and a few music directors. Both are built from famous, mostly recent films.
+// People who aren't in the Advanced list above:
 const MT_EASY_MORE = [
   ["Hero","Varun Tej","https://upload.wikimedia.org/wikipedia/commons/e/e0/Varun_Tej_snapped_promoting_Operation-Valentine.jpg","Bollywood Hungama","CC BY 3.0","Varun_Tej_snapped_promoting_Operation-Valentine.jpg"],
   ["Hero","Dulquer Salmaan","https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Dulquer_promoting_Zoya_Factor_cropped.jpg/330px-Dulquer_promoting_Zoya_Factor_cropped.jpg","Bollywood Hungama","CC BY 3.0","Dulquer_promoting_Zoya_Factor_cropped.jpg"],
@@ -127,8 +127,21 @@ const MT_EASY_MORE = [
   ["Director","Gopichand Malineni"],
   ["Director","Bobby Kolli","https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Kolli_Bobby.jpg/330px-Kolli_Bobby.jpg","BubbleWombleBee12","CC BY-SA 4.0","Kolli_Bobby.jpg"],
   ["Music","Gopi Sundar"],
+  ["Hero","Sharwanand","https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Sharwanand_Myneni.jpg/330px-Sharwanand_Myneni.jpg","Saibaba2012","CC BY-SA 3.0","Sharwanand_Myneni.jpg"],
+  ["Hero","Nikhil"],
+  ["Hero","Sai Dharam Tej","https://upload.wikimedia.org/wikipedia/commons/4/4c/Sai_6.jpg","Eelelectric25","CC BY-SA 4.0","Sai_6.jpg"],
+  ["Hero","Akhil Akkineni","https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Akkineni_Akhil.jpg/330px-Akkineni_Akhil.jpg","Telugu Mirchi","CC BY 3.0","Akkineni_Akhil.jpg"],
+  ["Hero","Siddhu Jonnalagadda","https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Siddhu_Jonnalagadda_in_2022.jpg/330px-Siddhu_Jonnalagadda_in_2022.jpg","Super Macha","CC BY 3.0","Siddhu_Jonnalagadda_in_2022.jpg"],
+  ["Hero","Adivi Sesh","https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Adivi_Sesh.png/330px-Adivi_Sesh.png","Sreeni Media","CC BY 3.0","Adivi_Sesh.png"],
+  ["Heroine","Raashii Khanna","https://upload.wikimedia.org/wikipedia/commons/4/4c/Raashi_Khanna_at_the_premiere_of_film_12th_Fail_%28cropped%29.jpg","Bollywood Hungama","CC BY 3.0","Raashi_Khanna_at_the_premiere_of_film_12th_Fail_(cropped).jpg"],
+  ["Heroine","Anupama","https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/AnupamaParameswaran_%28cropped%29.jpg/330px-AnupamaParameswaran_%28cropped%29.jpg","Avinashrint2","CC BY-SA 4.0","AnupamaParameswaran_(cropped).jpg"],
+  ["Heroine","Nivetha Thomas","https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Nivetha_Thomas.png/330px-Nivetha_Thomas.png","https://www.youtube.com/channel/UCnq8_H00sbQH6NoGJ-8ftJQ","CC BY 3.0","Nivetha_Thomas.png"],
+  ["Heroine","Lavanya Tripathi","https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Lavanya_tripati_from_the_sets_of_mister.png/330px-Lavanya_tripati_from_the_sets_of_mister.png","madhuram videos","CC BY 3.0","Lavanya_tripati_from_the_sets_of_mister.png"],
+  ["Heroine","Mehreen","https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Mehreen_Pirzada_grace_the_media_meet_of_Phillauri.jpg/330px-Mehreen_Pirzada_grace_the_media_meet_of_Phillauri.jpg","Bollywood Hungama","CC BY 3.0","Mehreen_Pirzada_grace_the_media_meet_of_Phillauri.jpg"],
+  ["Heroine","Nidhhi Agerwal","https://upload.wikimedia.org/wikipedia/commons/7/79/Nidhhi_Agerwal_grace_the_GQ_Best_Dressed_Awards_2018_%2810%29_%28cropped%29.jpg","Bollywood Hungama","CC BY 3.0","Nidhhi_Agerwal_grace_the_GQ_Best_Dressed_Awards_2018_(10)_(cropped).jpg"],
+  ["Heroine","Deepika Padukone","https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Deepika_Padukone_2025_%281%29.png/330px-Deepika_Padukone_2025_%281%29.png","Narendra Modi","CC BY 3.0","Deepika_Padukone_2025_(1).png"],
 ];
-// "Film = people on Easy cards who worked on it". Everyone named here is in the Easy deck, so adding a film (or a person) is one line.
+// "Film = people on Medium cards who worked on it". Everyone named here is in Medium, and the heroes and heroines are in Easy too, so adding a film (or a person) is one line.
 // The table can still name any film; this only picks the deck and gives the first player a card that matches.
 const MT_FILMS = `
 RRR = Ram Charan, Jr NTR, S. S. Rajamouli, M. M. Keeravani
@@ -202,4 +215,83 @@ S/O Satyamurthy = Allu Arjun, Samantha, Nithya Menen, Trivikram Srinivas, Devi S
 Sarrainodu = Allu Arjun, Rakul Preet Singh, Boyapati Srinu, Thaman S
 Duvvada Jagannadham = Allu Arjun, Pooja Hegde, Harish Shankar, Devi Sri Prasad
 Gaddalakonda Ganesh = Varun Tej, Pooja Hegde, Harish Shankar, Mickey J. Meyer
+`.trim().split('\n').map(l => l.split(' = ')[1].split(', '));
+// More films for Easy: heroes and heroines only. Anyone named here is in Easy.
+const MT_EASY_FILMS = `
+Kalki 2898 AD = Prabhas, Deepika Padukone, Vijay Deverakonda, Dulquer Salmaan, Mrunal Thakur
+Baahubali: The Beginning = Prabhas, Rana Daggubati, Anushka Shetty, Tamannaah, Ramya Krishnan, Adivi Sesh
+HIT: The Second Case = Adivi Sesh, Meenakshi Chaudhary, Nani
+Family Star = Vijay Deverakonda, Mrunal Thakur
+World Famous Lover = Vijay Deverakonda, Raashii Khanna
+Tillu Square = Siddhu Jonnalagadda, Anupama
+Telusu Kada = Siddhu Jonnalagadda, Raashii Khanna
+Krishna and His Leela = Siddhu Jonnalagadda, Rana Daggubati
+Karthikeya 2 = Nikhil, Anupama
+18 Pages = Nikhil, Anupama
+Arjun Suravaram = Nikhil, Lavanya Tripathi
+Spy = Nikhil, Rana Daggubati
+Shatamanam Bhavati = Sharwanand, Anupama
+Mahanubhavudu = Sharwanand, Mehreen
+Padi Padi Leche Manasu = Sharwanand, Sai Pallavi
+Aadavallu Meeku Johaarlu = Sharwanand, Rashmika Mandanna
+Manamey = Sharwanand, Krithi Shetty
+Supreme = Sai Dharam Tej, Raashii Khanna
+Prati Roju Pandage = Sai Dharam Tej, Raashii Khanna
+Winner = Sai Dharam Tej, Rakul Preet Singh
+Tej I Love You = Sai Dharam Tej, Anupama
+Bro = Pawan Kalyan, Sai Dharam Tej
+Most Eligible Bachelor = Akhil Akkineni, Pooja Hegde
+Mr. Majnu = Akhil Akkineni, Nidhhi Agerwal
+Manam = Nagarjuna, Naga Chaitanya, Samantha, Shriya Saran, Akhil Akkineni
+Tholi Prema = Varun Tej, Raashii Khanna
+Venky Mama = Venkatesh, Naga Chaitanya, Raashii Khanna
+Jai Lava Kusa = Jr NTR, Raashii Khanna, Nivetha Thomas
+Bengal Tiger = Ravi Teja, Tamannaah, Raashii Khanna
+Srinivasa Kalyanam = Nithiin, Raashii Khanna
+Jil = Gopichand, Raashii Khanna
+Pakka Commercial = Gopichand, Raashii Khanna
+Loukyam = Gopichand, Rakul Preet Singh
+Seetimaarr = Gopichand, Tamannaah
+Hello Guru Prema Kosame = Ram Pothineni, Anupama
+Nenu Sailaja = Ram Pothineni, Keerthy Suresh
+Pandaga Chesko = Ram Pothineni, Rakul Preet Singh
+ISmart Shankar = Ram Pothineni, Nidhhi Agerwal
+Rang De = Nithiin, Keerthy Suresh
+Extra Ordinary Man = Nithiin, Sreeleela
+Ninnu Kori = Nani, Nivetha Thomas
+Gentleman = Nani, Nivetha Thomas
+Vakeel Saab = Pawan Kalyan, Nivetha Thomas, Shruti Haasan
+Krishna Gaadi Veera Prema Gaadha = Nani, Mehreen
+Bhale Bhale Magadivoy = Nani, Lavanya Tripathi
+Soggade Chinni Nayana = Nagarjuna, Ramya Krishnan, Lavanya Tripathi
+Antariksham 9000 KMPH = Varun Tej, Lavanya Tripathi
+F3: Fun and Frustration = Venkatesh, Varun Tej, Tamannaah, Mehreen
+Raja the Great = Ravi Teja, Mehreen
+Khiladi = Ravi Teja, Meenakshi Chaudhary
+Hari Hara Veera Mallu = Pawan Kalyan, Nidhhi Agerwal
+The RajaSaab = Prabhas, Nidhhi Agerwal
+Savyasachi = Naga Chaitanya, Nidhhi Agerwal
+Rarandoi Veduka Chudham = Naga Chaitanya, Rakul Preet Singh
+Spyder = Mahesh Babu, Rakul Preet Singh
+Vinaya Vidheya Rama = Ram Charan, Kiara Advani
+Simha = Balakrishna, Nayanthara
+Jai Simha = Balakrishna, Nayanthara
+Babu Bangaram = Venkatesh, Nayanthara
+Seethamma Vakitlo Sirimalle Chettu = Mahesh Babu, Venkatesh, Samantha
+Gopala Gopala = Venkatesh, Pawan Kalyan, Shriya Saran
+Mirchi = Prabhas, Anushka Shetty
+Magadheera = Ram Charan, Kajal Aggarwal, Chiranjeevi
+Businessman = Mahesh Babu, Kajal Aggarwal
+Dookudu = Mahesh Babu, Samantha
+Pokiri = Mahesh Babu, Ileana D'Cruz
+Jalsa = Pawan Kalyan, Ileana D'Cruz
+Kick = Ravi Teja, Ileana D'Cruz
+Julayi = Allu Arjun, Ileana D'Cruz
+Athadu = Mahesh Babu, Trisha
+Varsham = Prabhas, Trisha, Gopichand
+Dammu = Jr NTR, Trisha
+Chatrapathi = Prabhas, Shriya Saran
+Orange = Ram Charan, Genelia
+Ready = Ram Pothineni, Genelia
+Happy = Allu Arjun, Genelia
 `.trim().split('\n').map(l => l.split(' = ')[1].split(', '));
