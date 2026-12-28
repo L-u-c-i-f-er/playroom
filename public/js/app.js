@@ -319,6 +319,7 @@ function vLobby(s){
     <p>Friends open this page, enter their name, choose <b>Join</b> and type the code.</p>
     <ul class="seats">${s.players.map(p => `<li>${avatar(s, p)}<span class="grow">${esc(p.name)}${p.id === me ? ' (you)' : ''}</span>${p.id === s.host ? '<span class="tag">Host</span>' : ''}${payMark(s, p, host)}<span class="dot ${on.has(p.id) ? 'on' : ''}" title="${on.has(p.id) ? 'Connected' : 'Away'}"></span>${host && p.id !== me ? `<button class="tool" data-do="kick" data-id="${esc(p.id)}">Remove</button>` : ''}</li>`).join('')}</ul>
     <p class="muted">${ENG[GID].name} · ${s.players.length}/${ENG[GID].max} seats taken</p>
+    ${host ? `<div class="row"><span class="muted grow">Places shuffle when someone joins</span><button class="btn small" data-do="mix" ${s.players.length < 2 ? 'disabled' : ''}>Shuffle places</button></div>` : ''}
     ${ENG[GID].lobby ? ENG[GID].lobby(s, host) : ''}
     ${ENG[GID].timeout ? host ? `<label class="row timer-f"><b class="grow">Turn timer</b><select data-timer aria-label="Time for each turn">${TIMES.map(t => `<option value="${t}" ${t === (s.timer || 0) ? 'selected' : ''}>${t ? t + ' seconds' : 'Off'}</option>`).join('')}</select></label>`
       : s.timer ? `<p class="muted">Turn timer: ${s.timer} seconds. When it runs out, the game makes a safe move for you.</p>` : '' : ''}
@@ -1201,7 +1202,11 @@ function rematch(){
   if (mode === 'host') Object.assign(keep, {code:G.code, host:G.host, ack:G.ack});
   if (mode === 'local' && G.host) keep.host = G.host;
   Object.assign(keep, ENG[GID].carry?.(G));   // anything a game passes from one round to the next (Tic Tac Toe's queue)
-  G = {...ENG[GID].newGame(seats, keep), v:(G.v || 0) + 1};
+  // The first game keeps the lobby's order; after that places are shuffled every time.
+  const e = ENG[GID], c = {...e.cfg, ...G.cfg}, next = G.phase === 'lobby' ? {seats, led:[seats[0].id]}
+    : reseat(seats, G.led || [G.players[leadAt(G, G.players)].id], {laps:e.laps, live:seats.filter(p => !(p.id in totals && e.sits?.(totals[p.id], c)))});
+  G = {...e.newGame(next.seats, {...keep, led:next.led}), v:(G.v || 0) + 1};
+  if (next.moved && !keep.order && seats.length > 1) log(G, 'Places shuffled');
   ui = freshUI(); seenLog = -1; dealAnim = true;
   if (mode === 'host') persist(); else store.set(LKEY(), G);
   render();
@@ -1224,7 +1229,7 @@ function hostTick(){
     const name = String(pr.name || 'Player').slice(0, 18);
     if (G.phase === 'lobby'){
       const seat = P(G, pr.pid);
-      if (!seat && pr.join === G.code && G.players.length < ENG[GID].max && !(G.kicked || []).includes(pr.pid)){ G.players.push({id:pr.pid, name}); if (ENG[GID].mix) shuffle(G.players); changed = true; }   // mix: a new player gets a random place, not the last one
+      if (!seat && pr.join === G.code && G.players.length < ENG[GID].max && !(G.kicked || []).includes(pr.pid)){ G.players.push({id:pr.pid, name}); shuffle(G.players); changed = true; }   // a new player gets a random place, not the last one
       else if (seat && seat.name !== name){ seat.name = name; changed = true; }
       if (seat && pr.said && G.pay?.on && !G.pay.said?.[pr.pid]){ G.pay = {...G.pay, said:{...(G.pay.said || {}), [pr.pid]:true}}; changed = true; }
     }
@@ -1395,6 +1400,11 @@ const H = {
   host:() => hostTable(),
   join:() => joinTable(form.code),
   rejoin:() => joinTable(store.get('dm-last')),
+  mix:() => {
+    if (mode !== 'host' || G?.phase !== 'lobby' || G.players.length < 2) return;
+    const was = G.players.map(p => p.id).join(); do shuffle(G.players); while (G.players.map(p => p.id).join() === was);
+    G.v++; persist(); render();
+  },
   start:() => {
     if (mode !== 'host' || seated(G).length < ENG[GID].min) return;
     if (G.pay?.on) G.players = seated(G);   // unpaid players stay at the table as spectators

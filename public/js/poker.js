@@ -67,7 +67,7 @@ const PK = (() => {
     const seated = s.players.filter(p => !p.out);
     if (seated.length < 2){ s.phase = 'over'; s.champion = seated[0]?.id ?? null; s.results = []; return s; }
     const n = s.players.length;
-    let b = (round - 1) % n; while (s.players[b].out) b = (b + 1) % n;   // the button moves one seat a hand
+    let b = leadAt(s, s.players); while (s.players[b].out) b = (b + 1) % n;   // the button moves one seat a hand
     s.btn = b;
     const sb = seated.length === 2 ? b : nextIn(s, b), bb = nextIn(s, sb);
     s.sb = sb; s.bb = bb;
@@ -364,7 +364,7 @@ const PK = (() => {
     pkresume:() => { G = store.get('poker-local'); if (!G) return; mode = 'local'; ui = freshUI(); seenLog = -1; screen = 'game'; render(); },
   });
 
-  return {name:'Poker', min:2, max:9, cfg, late:{unit:'chips', why:'the starting chips', score:s => s.cfg.stack}, motion:s => { chipMotion(s, '.pk-pot'); },
+  return {name:'Poker', laps:true, sits:t => t <= 0, min:2, max:9, cfg, late:{unit:'chips', why:'the starting chips', score:s => s.cfg.stack}, motion:s => { chipMotion(s, '.pk-pot'); },
     timeout:(s, pid) => s.bet > P(s, pid).street ? {t:'fold'} : {t:'check'}, newGame, apply, needs, home, view, rules, art, best, eval5, cmp, canRaise, pot,
     lobby:(s, host) => {
       const c = s.cfg || cfg;

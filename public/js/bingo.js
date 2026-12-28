@@ -37,7 +37,7 @@ const BINGO = (() => {
       p.grid = a.grid.map(Number);
       log(s, `${p.name} is ready`);
       if (s.players.every(q => q.grid)){
-        s.stage = 'call'; s.turn = (s.round - 1) % s.players.length;
+        s.stage = 'call'; s.turn = leadAt(s, s.players);
         log(s, `All grids are in. ${s.players[s.turn].name} calls first`, 'turn');
       }
       return;

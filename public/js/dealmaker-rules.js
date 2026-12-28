@@ -67,6 +67,26 @@ function shuffle(a, seed){
   for (let i = a.length - 1; i > 0; i--){ const j = rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+// Places for the next round. `led` lists who has started (or dealt) this lap: nobody leads again until everyone still in has, and never twice running.
+// Seats are shuffled into a new order with the leader in the first one. With `laps` (the chip games, where seats decide the blinds)
+// they stay put and the lead moves round the table, and only a finished lap shuffles them.
+function reseat(seats, led, {live = seats, laps = false} = {}){
+  if (!live.length) live = seats;
+  const last = led.at(-1); let due = live.filter(p => !led.includes(p.id));
+  const lap = !due.length;
+  if (lap){ led = []; due = live.filter(p => p.id !== last); if (!due.length) due = live; }
+  if (laps && !lap){
+    const i = seats.findIndex(p => p.id === last), next = [...seats.slice(i + 1), ...seats.slice(0, i + 1)].find(p => due.includes(p));
+    return {seats, led:[...led, next.id], moved:false};
+  }
+  const ring = a => { const ids = a.map(p => p.id), i = ids.indexOf(seats[0].id); return [...ids.slice(i), ...ids.slice(0, i)].join('|'); };
+  let out; do out = shuffle([...seats]); while (seats.length > 2 && ring(out) === ring(seats));
+  const i = out.findIndex(p => due.includes(p));
+  out = [...out.slice(i), ...out.slice(0, i)];
+  return {seats:out, led:[...led, out[0].id], moved:true};
+}
+// Who starts (or deals), as an index into `list`.
+const leadAt = (s, list) => { const i = list.findIndex(p => p.id === s.led?.at(-1)); return i < 0 ? ((s.round || 1) - 1) % list.length : i; };
 const reseed = s => `${s.gid || ''}:${s.ln}`;
 function payable(p){
   const out = [...p.bank];
@@ -127,7 +147,8 @@ function newGame(seats, extra = {}){
   const s = {phase:'play', players:seats.map(p => ({id:p.id, name:p.name, hand:[], bank:[], groups:[]})),
     deck:shuffle(CARDS.map(c => c.id)), discard:[], turn:0, plays:0, pending:null, discarding:false, winner:null, log:[], ln:0, ack:{}, ...extra};
   for (let i = 0; i < 5; i++) s.players.forEach(p => p.hand.push(s.deck.pop()));
-  s.turn = Math.random() * s.players.length | 0;
+  s.turn = s.led ? leadAt(s, s.players) : Math.random() * s.players.length | 0;
+  s.led ||= [s.players[s.turn].id];
   log(s, `New game. ${s.players[s.turn].name} goes first`, 'turn');
   draw(s, s.players[s.turn], 2);
   return s;

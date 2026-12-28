@@ -57,7 +57,7 @@ assert.strictEqual(MT.max, 8);
   const s = setup(4, [1, 2]); ok(s, 'p0', {t:'play', card:1, film:'Slow'}); ok(s, 'p1', {t:'vote', yes:false});
   assert.strictEqual(MT.tick(s), false); s.claim.until = 1; assert.strictEqual(MT.tick(s), true); assert.strictEqual(s.top, 0);
   const l = setup(2, [1, 2], {local:true}); ok(l, 'p0', {t:'play', card:1, film:'Loud'}); assert.deepStrictEqual(MT.needs(l), ['p0']);
-  ok(l, 'p0', {t:'table', yes:true}); assert.strictEqual(l.top, 1); assert.deepStrictEqual(MT.carry(l), {first:'p0', local:true});
+  ok(l, 'p0', {t:'table', yes:true}); assert.strictEqual(l.top, 1); assert.deepStrictEqual(MT.carry(l), {local:true});
 }
 { // the group's own cards join the deck
   assert.deepStrictEqual(MT.cleanCards('Goa trip,  goa  TRIP, x\nBig  boss'), ['Goa trip', 'Big boss']);
@@ -91,18 +91,6 @@ assert.strictEqual(MT.max, 8);
   assert.strictEqual(new Set(MT.EASY).size, MT.EASY.length); assert(MT.EASY.length >= 53);
   for (const id of MT.EASY) assert(MT.EASY.filter(x => x !== id && MT.linked(x, id)).length >= 2, MT.TEL[id - 300].name + ' needs more links');
   assert(all(MT.newGame(seats(8), {cfg:{deck:3, sp:0}})).every(id => MT.EASY.includes(id)));
-}
-// places shuffle every round: everyone stays, the order round the table changes, and nobody starts twice running
-for (let n = 2; n <= 8; n++){
-  let s = MT.newGame(seats(n)); assert.deepStrictEqual(s.players.map(p => p.id), seats(n).map(p => p.id));
-  const ring = s => { const a = s.players.map(p => p.id), i = a.indexOf('p0'); return [...a.slice(i), ...a.slice(0, i)].join(); };
-  for (let r = 2; r < 40; r++){
-    const x = MT.newGame(s.players.map(({id, name}) => ({id, name})), {round:s.round, totals:{p0:7}, cfg:s.cfg, ...MT.carry(s)});
-    assert.strictEqual(x.round, r); assert.strictEqual(x.totals.p0, 7);
-    assert.deepStrictEqual(x.players.map(p => p.id).sort(), seats(n).map(p => p.id));
-    assert.notStrictEqual(x.players[x.turn].id, s.first); if (n > 2) assert.notStrictEqual(ring(x), ring(s));
-    s = x;
-  }
 }
 let moves = 0;
 for (let g = 0; g < 400; g++){

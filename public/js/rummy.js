@@ -86,7 +86,7 @@ const RUM = (() => {
     for (let i = 0; i < 13; i++) live.forEach(p => p.hand.push(s.deck.pop()));
     s.joker = s.deck.pop(); s.jr = s.joker >= 104 ? 1 : card(s.joker).rank;
     s.pile.push(s.deck.pop());
-    s.turn = s.players.indexOf(live[(round - 1) % live.length]);
+    s.turn = s.players.indexOf(live[leadAt(s, live)]);
     log(s, `Deal ${round}. Wild joker: every ${RANK[s.jr]}${s.joker >= 104 ? ' (a printed joker was cut, so aces are wild)' : ''}`, 'turn');
     log(s, `${s.players[s.turn].name} starts`, 'turn');
     return s;
@@ -410,7 +410,7 @@ const RUM = (() => {
     if (s.step === 'draw') return {t:'draw', from:'deck'};
     return {t:'discard', card:[...p.hand].sort((a, b) => pts(s, b) - pts(s, a))[0]};
   };
-  return {name:'Rummy', min:2, max:6, cfg, late, timeout, newGame, apply, needs, home, view, rules, art, classify, judge, score, auto, bySuit, card, isWild, pc,
+  return {name:'Rummy', sits:(t, c) => !!c.pool && (t || 0) >= c.pool, min:2, max:6, cfg, late, timeout, newGame, apply, needs, home, view, rules, art, classify, judge, score, auto, bySuit, card, isWild, pc,
     lobby:(s, host) => host
       ? `<div class="row"><label class="muted" for="rcap">Pool: out at</label>${capInput('rcap', 'pool', s.cfg?.pool ?? cfg.pool, [0, 101, 201], 0, 1000)}<span class="muted">points · 0 for no limit</span></div>
         <div class="row"><label class="muted" for="rmax">Most one round can cost</label>${capInput('rmax', 'max', s.cfg?.max ?? cfg.max, [40, 60, 80, 120], 0, 1000)}<span class="muted">points · 80 is standard · 0 for no cap</span></div>`

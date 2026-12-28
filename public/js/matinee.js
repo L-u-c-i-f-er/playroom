@@ -49,16 +49,7 @@ const MT = (() => {
   const filmKey = t => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 
   /* ----- rules ----- */
-  // New places every round: a different order round the table, and never the same player starting twice running.
-  function reseat(seats, first){
-    const ring = a => { const ids = a.map(p => p.id), i = ids.indexOf(seats[0].id); return [...ids.slice(i), ...ids.slice(0, i)].join('|'); };
-    const was = ring(seats); let out;
-    do out = shuffle([...seats]); while (seats.length > 2 && ring(out) === was);
-    if (out[0].id === first) out.push(out.shift());
-    return out;
-  }
   function newGame(seats, extra = {}){
-    if (extra.round) seats = reseat(seats, extra.first);
     const c = {...cfg, ...(extra.cfg || {})};
     const s = {...extra, cfg:c, totals:{...(extra.totals || {})}, round:(extra.round || 0) + 1, phase:'play', step:'play', gid:rid(8), ack:extra.ack || {}, log:[], ln:0,
       players:seats.map(p => ({id:p.id, name:p.name, hand:[]})), deck:[], pile:[], used:[], claim:null, winner:null, gain:0, last:null};
@@ -68,8 +59,8 @@ const MT = (() => {
     // Easy and Medium: the first card on screen shares a famous film with a card the first player holds.
     const i = c.deck >= 2 ? s.deck.findIndex(id => s.players[0].hand.some(h => h !== id && linked(h, id))) : -1;
     s.top = i < 0 ? fresh(s) : s.deck.splice(i, 1)[0];
-    s.turn = 0; s.first = s.players[0].id;
-    log(s, `Round ${s.round}. ${s.round > 1 ? 'Places shuffled. ' : ''}On screen: ${card(s, s.top).name}. ${s.players[s.turn].name} starts`, 'turn');
+    s.turn = 0;
+    log(s, `Round ${s.round}. On screen: ${card(s, s.top).name}. ${s.players[s.turn].name} starts`, 'turn');
     return s;
   }
   function refill(s){
@@ -164,7 +155,7 @@ const MT = (() => {
   }
   // A film to judge: bring the vote into view, for anyone scrolled down to their hand.
   const onEvents = (fresh, s) => { if (s.step === 'vote' && needs(s).includes(me)) document.querySelector('.mt-claim')?.scrollIntoView({block:'nearest'}); };
-  const carry = s => ({first:s.first, ...(s.local ? {local:true} : {})});
+  const carry = s => s.local ? {local:true} : {};
 
   /* ----- client ----- */
   function face(s, id, o = {}){
@@ -310,7 +301,6 @@ const MT = (() => {
       if (mode === 'host' && G?.phase === 'lobby'){ G.cfg = {...G.cfg, [k]:cfg[k]}; G.v++; persist(); }
       render();
     },
-    mtmix:() => { if (mode !== 'host' || G?.phase !== 'lobby') return; const was = G.players.map(p => p.id).join(); do shuffle(G.players); while (G.players.length > 1 && G.players.map(p => p.id).join() === was); G.v++; persist(); render(); },
     mtvote:d => send({t:'vote', yes:!!d.yes}),
     mttable:d => send({t:'table', yes:!!d.yes}),
     mtused:() => { ui.mtused = !ui.mtused; },   // the browser opens it; this only remembers it for the next redraw
@@ -333,7 +323,7 @@ const MT = (() => {
     });
   }
   const late = {unit:'points', why:'a fresh start', score:() => 0};
-  return {name:'Matinee', min:2, max:8, cfg, late, carry, timeout, tick, onEvents, newGame, apply, needs, home, view, rules, art, backHTML, dealFrom:'#deck .mt-card', DECK, TEL, EASY, MEDIUM, linked, mix:true, card, cleanCards,
-    lobby:(s, host) => host ? `<div class="row"><span class="muted grow">Places shuffle when someone joins</span><button class="btn small" data-do="mtmix" ${s.players.length < 2 ? 'disabled' : ''}>Shuffle places</button></div>${options(s.cfg || cfg, 'mtl')}` : `<p class="muted">${VERSIONS[ver(s.cfg || cfg)][0]} version · ${s.cfg?.hand ?? cfg.hand} cards each${s.cfg?.custom?.length ? ` · plus ${s.cfg.custom.length} of the host’s own cards` : ''}</p>`};
+  return {name:'Matinee', min:2, max:8, cfg, late, carry, timeout, tick, onEvents, newGame, apply, needs, home, view, rules, art, backHTML, dealFrom:'#deck .mt-card', DECK, TEL, EASY, MEDIUM, linked, card, cleanCards,
+    lobby:(s, host) => host ? options(s.cfg || cfg, 'mtl') : `<p class="muted">${VERSIONS[ver(s.cfg || cfg)][0]} version · ${s.cfg?.hand ?? cfg.hand} cards each${s.cfg?.custom?.length ? ` · plus ${s.cfg.custom.length} of the host’s own cards` : ''}</p>`};
 })();
 ENG.matinee = MT;

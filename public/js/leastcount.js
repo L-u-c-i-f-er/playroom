@@ -27,7 +27,7 @@ const LC = (() => {
     for (let i = 0; i < HAND; i++) inPlay.forEach(p => p.hand.push(s.deck.pop()));
     s.joker = s.deck.pop(); s.jr = s.joker >= 104 ? 1 : rank(s.joker);
     s.pile = [s.deck.pop()]; s.avail = s.pile[0];
-    s.turn = s.players.indexOf(inPlay[(round - 1) % inPlay.length]);
+    s.turn = s.players.indexOf(inPlay[leadAt(s, inPlay)]);
     log(s, `Deal ${round}. Wild joker: every ${RANK[s.jr]}${s.joker >= 104 ? ' (a printed joker was cut, so aces are wild)' : ''}`, 'turn');
     log(s, `${s.players[s.turn].name} starts`, 'turn');
     return s;
@@ -254,7 +254,7 @@ const LC = (() => {
     const hi = [...p.hand].sort((a, b) => val(s, b) - val(s, a))[0];
     return hi == null ? {t:'show'} : {t:'throw', cards:[hi]};
   };
-  return {name:'Least Count', min:2, max:6, cfg, late, timeout, newGame, apply, needs, home, view, rules, art, total, val, rank,
+  return {name:'Least Count', sits:(t, c) => (t || 0) >= c.limit, min:2, max:6, cfg, late, timeout, newGame, apply, needs, home, view, rules, art, total, val, rank,
     lobby:(s, host) => host
       ? `<div class="row"><label class="muted" for="lccap">Players are out at</label>${capInput('lccap', 'limit', s.cfg?.limit ?? cfg.limit, [50, 100, 150, 200], 20, 1000)}<span class="muted">points</span></div>
         <div class="row"><label class="muted" for="lcmax">Most one round can cost</label>${capInput('lcmax', 'max', s.cfg?.max ?? cfg.max, [0, 25, 40, 50], 0, 1000)}<span class="muted">points · 0 for no cap</span></div>`

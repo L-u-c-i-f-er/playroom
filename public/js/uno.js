@@ -64,7 +64,7 @@ function makeUno(kind){
       players:seats.map(p => ({id:p.id, name:p.name, hand:[], unoMiss:false, score:null, out:false})),
       deck:shuffle([...CARDS.keys()]), pile:[], side:0, dir:1, color:null, step:'play', drawn:null, pend:null, stack:null, roul:null, aside:[], ko:0};
     for (let i = 0; i < 7; i++) s.players.forEach(p => p.hand.push(s.deck.pop()));
-    const dealer = (round - 1) % s.players.length;
+    const dealer = leadAt(s, s.players);
     // Classic and Flip: a Wild Draw Four / Wild Draw Two (or a Flip) can't start the pile. No Mercy: only a number card can.
     const bad = v => nm ? !/^\d$/.test(v) : ['wd4', 'wd2', 'flip'].includes(v);
     let top; while (bad(CARDS[top = s.deck.pop()][0].v)) s.deck.splice(Math.random() * s.deck.length | 0, 0, top);

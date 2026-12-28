@@ -55,7 +55,7 @@ const TP = (() => {
     const live = s.players.filter(p => !p.out);
     if (live.length < 2){ s.phase = 'over'; s.champion = live[0]?.id ?? null; s.results = []; return s; }
     const n = s.players.length;
-    let d = (round - 1) % n; while (s.players[d].out) d = (d + 1) % n;   // the deal moves one seat a hand
+    let d = leadAt(s, s.players); while (s.players[d].out) d = (d + 1) % n;   // the deal moves one seat a hand
     s.dealer = d;
     for (let k = 0; k < 3; k++) for (let i = 1; i <= n; i++){ const p = s.players[(d + i) % n]; if (!p.out) p.hand.push(s.deck.pop()); }
     live.forEach(p => move(p, c.boot));
@@ -348,7 +348,7 @@ const TP = (() => {
     tpresume:() => { G = store.get('teenpatti-local'); if (!G) return; mode = 'local'; ui = freshUI(); seenLog = -1; screen = 'game'; render(); },
   });
 
-  return {name:'Teen Patti', min:3, max:8, cfg, late:{unit:'chips', why:'the starting chips', score:s => s.cfg.stack}, motion:s => { chipMotion(s, '.tp-pot'); },
+  return {name:'Teen Patti', laps:true, sits:(t, c) => t < c.boot, min:3, max:8, cfg, late:{unit:'chips', why:'the starting chips', score:s => s.cfg.stack}, motion:s => { chipMotion(s, '.tp-pot'); },
     timeout:s => s.side ? {t:'sideshow', accept:false} : {t:'pack'}, newGame, apply, needs, home, view, rules, art, rank3, cmp, handName, pot, canSide,
     lobby:(s, host) => host ? setup({...cfg, ...(s.cfg || {})}, 'tpl')
       : `<p class="muted">Boot ${s.cfg?.boot ?? cfg.boot} · ${fmt(s.cfg?.stack ?? cfg.stack)} chips each${s.cfg?.potLimit ? ` · pot limit ${fmt(s.cfg.potLimit)}` : ''}</p>`};
